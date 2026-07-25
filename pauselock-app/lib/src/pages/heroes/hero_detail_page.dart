@@ -159,7 +159,7 @@ class _HeroDetailPageState extends State<HeroDetailPage> {
   Widget _buildHeader(BuildContext context, String name, String heroType, String tier,
       int complexity, String iconUrl, String bannerUrl, double winRate, double pickRate,
       double banRate, dynamic matchesPlayed) {
-    return Container(
+    return SizedBox(
       height: 200,
       width: double.infinity,
       child: Stack(
@@ -246,12 +246,12 @@ class _HeroDetailPageState extends State<HeroDetailPage> {
                         children: [
                           if (heroType.toString().isNotEmpty)
                             Text(heroType.toString().toUpperCase(),
-                                style: TextStyle(color: AppTheme.textSecondary, fontSize: 11, letterSpacing: 1)),
+                                style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11, letterSpacing: 1)),
                           const SizedBox(width: 8),
-                          ...List.generate(complexity, (_) => Icon(Icons.star, size: 10, color: AppTheme.warningColor)),
+                          ...List.generate(complexity, (_) => const Icon(Icons.star, size: 10, color: AppTheme.warningColor)),
                           const SizedBox(width: 6),
                           Text('$matchesPlayed matches',
-                              style: TextStyle(color: AppTheme.textMuted, fontSize: 11)),
+                              style: const TextStyle(color: AppTheme.textMuted, fontSize: 11)),
                         ],
                       ),
                     ],
@@ -396,7 +396,7 @@ class _HeroDetailPageState extends State<HeroDetailPage> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
-            child: Text('BASE STATS', style: TextStyle(color: AppTheme.textSecondary, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1)),
+            child: Text('BASE STATS', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1)),
           ),
           const SizedBox(height: 8),
           ...stats.asMap().entries.map((entry) {
@@ -438,7 +438,7 @@ class _HeroDetailPageState extends State<HeroDetailPage> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
-            child: Text('ABILITIES', style: TextStyle(color: AppTheme.textSecondary, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1)),
+            child: Text('ABILITIES', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1)),
           ),
           const SizedBox(height: 10),
           SizedBox(
@@ -475,10 +475,10 @@ class _HeroDetailPageState extends State<HeroDetailPage> {
                               ? ClipRRect(
                                   borderRadius: BorderRadius.circular(6),
                                   child: Image.network(iconUrl, fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) =>
-                                          Icon(Icons.flash_on, color: AppTheme.primaryColor, size: 18)),
+                                       errorBuilder: (_, __, ___) =>
+                                          const Icon(Icons.flash_on, color: AppTheme.primaryColor, size: 18)),
                                 )
-                              : Icon(Icons.flash_on, color: AppTheme.primaryColor, size: 18),
+                               : const Icon(Icons.flash_on, color: AppTheme.primaryColor, size: 18),
                         ),
                         const SizedBox(height: 4),
                         Text(
@@ -507,7 +507,7 @@ class _HeroDetailPageState extends State<HeroDetailPage> {
                 Text(selectedName.toString(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 14)),
                 if (selectedDesc.toString().isNotEmpty) ...[
                   const SizedBox(height: 6),
-                  Text(selectedDesc.toString(), style: TextStyle(color: AppTheme.textSecondary, fontSize: 12, height: 1.5)),
+                  Text(selectedDesc.toString(), style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12, height: 1.5)),
                 ],
                 if (selectedCooldown.toString().isNotEmpty || selectedRange.toString().isNotEmpty || selectedDuration.toString().isNotEmpty) ...[
                   const SizedBox(height: 10),
@@ -522,11 +522,17 @@ class _HeroDetailPageState extends State<HeroDetailPage> {
                         if (selectedCooldown.toString().isNotEmpty)
                           _buildAbilityStat('Cooldown', '${selectedCooldown}s'),
                         if (selectedCooldown.toString().isNotEmpty && selectedRange.toString().isNotEmpty)
-                          Container(width: 1, height: 14, color: AppTheme.borderColor, margin: const EdgeInsets.symmetric(horizontal: 10)),
-                        if (selectedRange.toString().isNotEmpty)
-                          _buildAbilityStat('Cast Range', '$selectedRange'),
-                        if ((selectedCooldown.toString().isNotEmpty || selectedRange.toString().isNotEmpty) && selectedDuration.toString().isNotEmpty)
-                          Container(width: 1, height: 14, color: AppTheme.borderColor, margin: const EdgeInsets.symmetric(horizontal: 10)),
+                          const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 10),
+                            child: SizedBox(width: 1, height: 14, child: ColoredBox(color: AppTheme.borderColor)),
+                          ),
+                         if (selectedRange.toString().isNotEmpty)
+                           _buildAbilityStat('Cast Range', '$selectedRange'),
+                         if ((selectedCooldown.toString().isNotEmpty || selectedRange.toString().isNotEmpty) && selectedDuration.toString().isNotEmpty)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 10),
+                            child: SizedBox(width: 1, height: 14, child: ColoredBox(color: AppTheme.borderColor)),
+                          ),
                         if (selectedDuration.toString().isNotEmpty)
                           _buildAbilityStat('Duration', '${selectedDuration}s'),
                       ],
@@ -544,7 +550,7 @@ class _HeroDetailPageState extends State<HeroDetailPage> {
   Widget _buildAbilityStat(String label, String value) {
     return Row(
       children: [
-        Text('$label: ', style: TextStyle(color: AppTheme.textMuted, fontSize: 11)),
+        Text('$label: ', style: const TextStyle(color: AppTheme.textMuted, fontSize: 11)),
         Text(value, style: const TextStyle(color: AppTheme.textPrimary, fontSize: 11, fontWeight: FontWeight.w600)),
       ],
     );
@@ -571,7 +577,7 @@ class _HeroDetailPageState extends State<HeroDetailPage> {
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
             child: Row(
               children: [
-                Text('COMMUNITY TIER', style: TextStyle(color: AppTheme.textSecondary, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1)),
+                Text('COMMUNITY TIER', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1)),
                 const Spacer(),
                 if (adminTier != null)
                   Container(
@@ -591,8 +597,8 @@ class _HeroDetailPageState extends State<HeroDetailPage> {
           if (totalVotes > 0)
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
-              child: Text('$totalVotes vote${totalVotes == 1 ? '' : 's'}',
-                  style: TextStyle(color: AppTheme.textMuted, fontSize: 10)),
+                  child: Text('$totalVotes vote${totalVotes == 1 ? '' : 's'}',
+                  style: const TextStyle(color: AppTheme.textMuted, fontSize: 10)),
             ),
           const SizedBox(height: 8),
           ...tiers.map((tier) {
@@ -649,9 +655,9 @@ class _HeroDetailPageState extends State<HeroDetailPage> {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: [
+          children: const [
             Icon(Icons.build_circle_outlined, color: AppTheme.textMuted, size: 40),
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             Text('No builds available yet.', style: TextStyle(color: AppTheme.textSecondary, fontSize: 13)),
           ],
         ),
@@ -698,7 +704,7 @@ class _HeroDetailPageState extends State<HeroDetailPage> {
                     children: [
                       Text(build['buildName'] ?? 'Unknown Build', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13)),
                       const SizedBox(height: 2),
-                      Text('By ${build['author'] ?? 'Unknown'}', style: TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
+                      Text('By ${build['author'] ?? 'Unknown'}', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
                       const SizedBox(height: 6),
                       Wrap(
                         spacing: 4,
@@ -720,11 +726,11 @@ class _HeroDetailPageState extends State<HeroDetailPage> {
                               children: [
                                 if (imageUrl.isNotEmpty)
                                   Image.network(imageUrl, width: 10, height: 10,
-                                      errorBuilder: (_, __, ___) => Icon(Icons.inventory_2, size: 10, color: AppTheme.textMuted))
-                                else
-                                  Icon(Icons.inventory_2, size: 10, color: AppTheme.textMuted),
-                                const SizedBox(width: 3),
-                                Text(itemName, style: TextStyle(fontSize: 9, color: AppTheme.textSecondary)),
+                                       errorBuilder: (_, __, ___) => const Icon(Icons.inventory_2, size: 10, color: AppTheme.textMuted))
+                                 else
+                                   const Icon(Icons.inventory_2, size: 10, color: AppTheme.textMuted),
+                                 const SizedBox(width: 3),
+                                 Text(itemName, style: const TextStyle(fontSize: 9, color: AppTheme.textSecondary)),
                               ],
                             ),
                           );
@@ -737,8 +743,8 @@ class _HeroDetailPageState extends State<HeroDetailPage> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(formatCompactNumber(build['matchesPlayed']),
-                        style: TextStyle(color: AppTheme.successColor, fontWeight: FontWeight.bold, fontSize: 12)),
-                    Text('uses', style: TextStyle(color: AppTheme.textMuted, fontSize: 10)),
+                        style: const TextStyle(color: AppTheme.successColor, fontWeight: FontWeight.bold, fontSize: 12)),
+                    Text('uses', style: const TextStyle(color: AppTheme.textMuted, fontSize: 10)),
                   ],
                 ),
               ],
@@ -771,9 +777,9 @@ class _HeroDetailPageState extends State<HeroDetailPage> {
               decoration: AppTheme.glassDecoration,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
-                children: [
+                children: const [
                   Icon(Icons.auto_stories, color: AppTheme.accentColor, size: 16),
-                  const SizedBox(width: 8),
+                  SizedBox(width: 8),
                   Text('View Full Lore Page', style: TextStyle(color: AppTheme.accentColor, fontSize: 13, fontWeight: FontWeight.w600)),
                 ],
               ),
@@ -792,9 +798,9 @@ class _HeroDetailPageState extends State<HeroDetailPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: TextStyle(color: AppTheme.accentColor, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.5)),
+          Text(title, style: const TextStyle(color: AppTheme.accentColor, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.5)),
           const SizedBox(height: 8),
-          Text(text.toString(), style: TextStyle(color: AppTheme.textSecondary, fontSize: 13, height: 1.6)),
+          Text(text.toString(), style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13, height: 1.6)),
         ],
       ),
     );
@@ -805,9 +811,9 @@ class _HeroDetailPageState extends State<HeroDetailPage> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.error_outline, color: AppTheme.errorColor, size: 40),
+          const Icon(Icons.error_outline, color: AppTheme.errorColor, size: 40),
           const SizedBox(height: 12),
-          Text('Failed to load hero data', style: TextStyle(color: AppTheme.textSecondary, fontSize: 14)),
+          const Text('Failed to load hero data', style: TextStyle(color: AppTheme.textSecondary, fontSize: 14)),
           const SizedBox(height: 12),
           ElevatedButton(onPressed: () => context.go('/heroes'), child: const Text('Go Back')),
         ],

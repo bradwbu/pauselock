@@ -591,7 +591,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
           ] else ...[
             Row(
               children: [
-                Icon(Icons.sports_esports, color: AppTheme.primaryColor, size: 24),
+                const Icon(Icons.sports_esports, color: AppTheme.primaryColor, size: 24),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -670,7 +670,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
         children: [
           Row(
             children: [
-              Icon(Icons.sports_esports, color: AppTheme.primaryColor, size: 20),
+              const Icon(Icons.sports_esports, color: AppTheme.primaryColor, size: 20),
               const SizedBox(width: 8),
               Text('Link Steam Account',
                   style: Theme.of(context).textTheme.titleSmall),

@@ -634,7 +634,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10)),
                     if (totalVotes > 0) ...[
                       const SizedBox(width: 8),
-                      Icon(Icons.how_to_vote, size: 10, color: AppTheme.textSecondary),
+                      const Icon(Icons.how_to_vote, size: 10, color: AppTheme.textSecondary),
                       const SizedBox(width: 2),
                       Text('$totalVotes vote${totalVotes == 1 ? '' : 's'}',
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10, color: AppTheme.textSecondary)),

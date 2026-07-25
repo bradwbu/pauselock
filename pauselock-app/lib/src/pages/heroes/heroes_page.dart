@@ -215,9 +215,9 @@ class _HeroesPageState extends State<HeroesPage> {
   Widget _buildHeroWrap(List<dynamic> heroes) {
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 0),
-      decoration: BoxDecoration(
-        color: const Color(0xFF161B22),
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(8)),
+      decoration: const BoxDecoration(
+        color: Color(0xFF161B22),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(8)),
       ),
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
       child: Wrap(
