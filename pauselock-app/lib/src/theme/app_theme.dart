@@ -14,6 +14,7 @@ class AppTheme {
   static const Color textSecondary = Color(0xFF8B90A5);
   static const Color textMuted = Color(0xFF5C6078);
   static const Color successColor = Color(0xFF00FF88);
+  static const Color highlightColor = Color(0xFF00E5A0); // Teal green — active tabs, highlights
   static const Color warningColor = Color(0xFFFFB300);
   static const Color errorColor = Color(0xFFFF4455);
   static const Color borderColor = Color(0xFF2A2E3F);
