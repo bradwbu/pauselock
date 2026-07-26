@@ -846,9 +846,9 @@ class _ProfilePageState extends State<ProfilePage> {
           child: Row(
             children: [
               const SizedBox(width: 36),
-              Expanded(
+              const Expanded(
                 flex: 3,
-                child: const Text('HERO', style: TextStyle(color: AppTheme.textMuted, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
+                child: Text('HERO', style: TextStyle(color: AppTheme.textMuted, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
               ),
               _tableHeader('WIN RATE', flex: 2),
               _tableHeader('GAMES', flex: 1),
@@ -915,27 +915,27 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
             ),
             // Win rate placeholder
-            Expanded(
+            const Expanded(
               flex: 2,
-              child: const Text(
+              child: Text(
                 '—',
                 textAlign: TextAlign.right,
                 style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
               ),
             ),
             // Games placeholder
-            Expanded(
+            const Expanded(
               flex: 1,
-              child: const Text(
+              child: Text(
                 '—',
                 textAlign: TextAlign.right,
                 style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
               ),
             ),
             // KDA placeholder
-            Expanded(
+            const Expanded(
               flex: 1,
-              child: const Text(
+              child: Text(
                 '—',
                 textAlign: TextAlign.right,
                 style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
