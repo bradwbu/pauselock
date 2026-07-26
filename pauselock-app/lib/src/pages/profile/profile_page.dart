@@ -848,7 +848,7 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(width: 36),
               Expanded(
                 flex: 3,
-                child: Text('HERO', style: const TextStyle(color: AppTheme.textMuted, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
+                child: const Text('HERO', style: TextStyle(color: AppTheme.textMuted, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
               ),
               _tableHeader('WIN RATE', flex: 2),
               _tableHeader('GAMES', flex: 1),
@@ -917,28 +917,28 @@ class _ProfilePageState extends State<ProfilePage> {
             // Win rate placeholder
             Expanded(
               flex: 2,
-              child: Text(
+              child: const Text(
                 '—',
                 textAlign: TextAlign.right,
-                style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12),
+                style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
               ),
             ),
             // Games placeholder
             Expanded(
               flex: 1,
-              child: Text(
+              child: const Text(
                 '—',
                 textAlign: TextAlign.right,
-                style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12),
+                style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
               ),
             ),
             // KDA placeholder
             Expanded(
               flex: 1,
-              child: Text(
+              child: const Text(
                 '—',
                 textAlign: TextAlign.right,
-                style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12),
+                style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
               ),
             ),
             const SizedBox(width: 8),
@@ -1015,10 +1015,10 @@ class _ProfilePageState extends State<ProfilePage> {
               children: [
                 const Icon(Icons.sports_esports, color: AppTheme.highlightColor, size: 28),
                 const SizedBox(width: 14),
-                Expanded(
+                const Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
+                    children: [
                       Text('Match History Available', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
                       Text('View your full stats, match history, and performance data.', style: TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
                     ],
@@ -1145,9 +1145,9 @@ class _ProfilePageState extends State<ProfilePage> {
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: AppTheme.errorColor.withValues(alpha: 0.25), width: 1),
               ),
-              child: Row(
+              child: const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
-                children: const [
+                children: [
                   Icon(Icons.logout, color: AppTheme.errorColor, size: 15),
                   SizedBox(width: 8),
                   Text('SIGN OUT', style: TextStyle(color: AppTheme.errorColor, fontWeight: FontWeight.w700, fontSize: 12, letterSpacing: 0.8)),

@@ -5,7 +5,6 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:pauselock_server/src/generated/protocol.dart';
-import 'package:pauselock_server/src/services/deadlock_api_service.dart';
 
 const _tierOverridesFile = '/opt/pauselock/data/tier_overrides.json';
 const _usersFile = '/opt/pauselock/data/users.json';
