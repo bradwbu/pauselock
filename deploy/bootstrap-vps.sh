@@ -28,6 +28,7 @@ PORT=$port
 PAUSELOCK_ENV=production
 PAUSELOCK_ALLOWED_ORIGINS=https://$domain
 PAUSELOCK_TRUST_PROXY=true
+PAUSELOCK_BIND_ADDRESS=127.0.0.1
 PAUSELOCK_DATA_DIR=/var/lib/pauselock/$environment
 DEADLOCK_API_URL=https://api.deadlock-api.com
 DEADLOCK_ASSETS_API_URL=https://api.deadlock-api.com
@@ -163,8 +164,8 @@ sudo ln -sfn /etc/nginx/sites-available/pauselock-testing /etc/nginx/sites-enabl
 sudo rm -f /etc/nginx/sites-enabled/default
 sudo nginx -t
 sudo systemctl reload nginx
-/opt/pauselock/production/deploy/deploy.sh production
-/opt/pauselock/testing/deploy/deploy.sh testing
-sudo certbot --nginx --non-interactive --agree-tos --register-unsafely-without-email --redirect -d pauselock.pro -d www.pauselock.pro -d testing.pauselock.pro
+bash /opt/pauselock/production/deploy/deploy.sh production
+bash /opt/pauselock/testing/deploy/deploy.sh testing
+sudo certbot --nginx --non-interactive --agree-tos --register-unsafely-without-email --redirect -d pauselock.pro -d testing.pauselock.pro
 sudo nginx -t
 sudo systemctl reload nginx

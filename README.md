@@ -161,6 +161,18 @@ The current SDK reports informational Material-import deprecation notices during
 
 A direct upstream smoke check using the supported `v1/assets/heroes` endpoint returned 44 live heroes with real win/loss analytics. Local test fixtures use mocks so tests remain deterministic; production requests do not use fixtures or demo data.
 
+## VPS deployment and development
+
+All development now happens on the VPS. Use the `testing` branch for development
+and `main` for the public production site. The two environments have separate
+services, web builds, account stores, and announcements.
+
+- Production: https://pauselock.pro — `/opt/pauselock/production`
+- Testing: https://testing.pauselock.pro — `/opt/pauselock/testing`
+
+See [deploy/README.md](deploy/README.md) for the VPS workflow, operations, and
+rollback instructions.
+
 ## License
 
 MIT License

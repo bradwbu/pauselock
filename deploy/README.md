@@ -27,7 +27,7 @@ export PATH=/opt/flutter/bin:$PATH
 git add -A
 git commit -m "Describe the change"
 git push origin testing
-./deploy/deploy.sh testing
+bash deploy/deploy.sh testing
 ```
 
 `deploy.sh` refuses a dirty source tree, checks out the selected branch, builds
@@ -35,7 +35,7 @@ new API and web artifacts before activating them, and restarts only the selected
 environment. Keep source checkouts free of credentials and generated data.
 
 After testing, merge `testing` into `main` and run
-`./deploy/deploy.sh production` from `/opt/pauselock/production`.
+`bash deploy/deploy.sh production` from `/opt/pauselock/production`.
 
 ## Secrets and initial administrator
 
