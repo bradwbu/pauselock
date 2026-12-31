@@ -213,7 +213,7 @@ class _HeroDetailPageState extends State<HeroDetailPage> {
                 border: Border(
                   bottom: BorderSide(
                     color: selected
-                        ? AppTheme.primaryColo
+                        ? AppTheme.primaryColor
                         : AppTheme.borderColor,
                     width: 2,
                   ),
