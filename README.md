@@ -6,17 +6,18 @@ A modern web application for tracking Deadlock game statistics, builds, and play
 
 - **Player Stats**: View your stats and other players' stats
 - **Hero Browser**: Browse all heroes with stats and meta information
-- **Build System**: Discover, create, and save builds for any hero
+- **Build System**: Discover live builds and save favorites locally
 - **Leaderboards**: Track top players across regions
-- **Win Rates**: View hero win rates and meta snapshots
+- **Live Hero Analytics**: Real win, loss, pick, and ban rates with manual refresh and last-fetch timestamps
+- **Data-derived Tiers**: S+/S/A/B/C assigned only from API win/loss statistics
 - **User Accounts**: Save favorite builds and track your progress
-- **Modern Design**: Dark mode with glassmorphism aesthetic
+- **Modern Design**: Dark interface with responsive navigation
 
 ## Tech Stack
 
 ### Backend
-- **Dart HTTP server** - Lightweight JSON API with in-memory starter data
-- **Deadlock API** - Data source (https://deadlock-api.com/)
+- **Dart HTTP server** - Lightweight JSON API using live upstream responses
+- **Deadlock API** - Sole data source (https://deadlock-api.com/). Demo/seed fallbacks have been removed; upstream failures return explicit errors.
 
 ### Frontend
 - **Flutter Web** - Dart frontend framework
@@ -27,8 +28,10 @@ A modern web application for tracking Deadlock game statistics, builds, and play
 ## Setup Instructions
 
 ### Prerequisites
-- Flutter SDK (3.0+)
-- Dart SDK
+- Flutter SDK 3.50.4 stable (includes Dart 3.14.4)
+- Chrome or Edge for Flutter Web development
+
+The Windows SDK used for this checkout is installed at `C:\Users\bradl\flutter` and added to the user `PATH`. Restart your terminal or editor after installing Flutter.
 
 ### Backend Setup
 
@@ -98,7 +101,19 @@ pauselock/
 - `GET /hero/all` - Get all heroes
 - `GET /hero/all?limit=<n>` - Get a limited hero list
 - `GET /hero/<id>` - Get hero by ID
-- `GET /hero/meta` - Get meta heroes
+- `POST /hero/refresh` - Force fresh upstream data and return a fetch timestamp
+
+### Hero data contract
+
+`GET /hero/all` returns `{ "heroes": [...], "refreshedAt": "..." }`. Each hero includes actual `wins`, `losses`, `matchesPlayed`, `winRate`, `pickRate`, `banRate`, `tier`, and `tierScore`.
+
+Tiers use a documented 1,000-match, 50% prior for small-sample smoothing:
+
+```text
+score = (wins + 500) / (wins + losses + 1000) * 100
+```
+
+S+ ≥ 54, S ≥ 52, A ≥ 50, B ≥ 47, C below 47. Observed win rate remains exactly `wins / (wins + losses) * 100`; smoothing affects only tier assignment. Voting and manual/admin tier overrides are removed.
 
 ### Build Endpoints
 - `GET /build/all` - Get all builds
@@ -111,12 +126,40 @@ pauselock/
 
 ## Environment Variables
 
-Optional server environment:
-```
+Server environment:
+```sh
 PORT=8080
 DEADLOCK_API_URL=https://api.deadlock-api.com
-DEADLOCK_ASSETS_API_URL=https://assets.deadlock-api.com
+DEADLOCK_ASSETS_API_URL=https://api.deadlock-api.com
+PAUSELOCK_DATA_DIR=/opt/pauselock/data
+PAUSELOCK_ENV=production
+PAUSELOCK_ALLOWED_ORIGINS=https://pauselock.pro
+PAUSELOCK_TRUST_PROXY=true
 ```
+
+`PAUSELOCK_ALLOWED_ORIGINS` is a comma-separated origin allowlist. Production defaults to `https://pauselock.pro`; localhost development is enabled only when `PAUSELOCK_ENV` is not `production`. Set `PAUSELOCK_TRUST_PROXY=true` only when the API is exclusively reachable through a trusted proxy that overwrites `X-Forwarded-For`.
+
+On Windows, storage defaults to `%LOCALAPPDATA%\Pauselock`. A process lock prevents a second API process from sharing the same data directory. No default administrator is created. To bootstrap the first administrator on an empty user store, configure `PAUSELOCK_ADMIN_PASSWORD` with a generated password of at least 12 characters and optionally `PAUSELOCK_ADMIN_USERNAME` and `PAUSELOCK_ADMIN_EMAIL`.
+
+**Before deploying account/security changes, follow [DEPLOYMENT.md](DEPLOYMENT.md).** It covers default-credential auditing, session invalidation, data backups, bootstrap recovery, and post-deployment verification.
+
+See [TODO.md](TODO.md) for the prioritized implementation roadmap.
+
+## Verification
+
+```sh
+cd pauselock-server
+dart analyze
+dart test
+
+cd ../pauselock-app
+flutter test
+flutter build web --release
+```
+
+The current SDK reports informational Material-import deprecation notices during `flutter analyze`. These are tracked in the roadmap and do not prevent the web build.
+
+A direct upstream smoke check using the supported `v1/assets/heroes` endpoint returned 44 live heroes with real win/loss analytics. Local test fixtures use mocks so tests remain deterministic; production requests do not use fixtures or demo data.
 
 ## License
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pauselock_app/src/theme/app_theme.dart';
 import 'package:pauselock_app/src/services/pauselock_client.dart';
+import 'package:pauselock_app/src/widgets/live_refresh_header.dart';
 import 'package:shimmer/shimmer.dart';
 
 class HeroesPage extends StatefulWidget {
@@ -23,7 +24,9 @@ class _HeroesPageState extends State<HeroesPage> {
   ];
   List<dynamic> _heroes = [];
   bool _isLoading = true;
+  bool _isRefreshing = false;
   String? _error;
+  DateTime? _lastRefreshedAt;
 
   @override
   void initState() {
@@ -31,21 +34,29 @@ class _HeroesPageState extends State<HeroesPage> {
     _loadHeroes();
   }
 
-  Future<void> _loadHeroes() async {
+  Future<void> _loadHeroes({bool forceRefresh = false}) async {
+    if (_isRefreshing) return;
     setState(() {
-      _isLoading = true;
+      _isLoading = _heroes.isEmpty;
+      _isRefreshing = forceRefresh;
       _error = null;
     });
     try {
-      final heroes = await PauselockClient.getAllHeroes();
+      final response =
+          await PauselockClient.getAllHeroes(forceRefresh: forceRefresh);
+      if (!mounted) return;
       setState(() {
-        _heroes = heroes ?? [];
+        _heroes = response.heroes;
+        _lastRefreshedAt = response.refreshedAt;
         _isLoading = false;
+        _isRefreshing = false;
       });
-    } catch (e) {
+    } catch (error) {
+      if (!mounted) return;
       setState(() {
-        _error = 'Failed to load heroes. Please try again.';
+        _error = '$error';
         _isLoading = false;
+        _isRefreshing = false;
       });
     }
   }
@@ -61,14 +72,11 @@ class _HeroesPageState extends State<HeroesPage> {
     }
     switch (_sortBy) {
       case 'winRate':
-        list.sort(
-            (a, b) => (b['winRate'] ?? 0).compareTo(a['winRate'] ?? 0));
+        list.sort((a, b) => (b['winRate'] ?? 0).compareTo(a['winRate'] ?? 0));
       case 'pickRate':
-        list.sort(
-            (a, b) => (b['pickRate'] ?? 0).compareTo(a['pickRate'] ?? 0));
+        list.sort((a, b) => (b['pickRate'] ?? 0).compareTo(a['pickRate'] ?? 0));
       case 'banRate':
-        list.sort(
-            (a, b) => (b['banRate'] ?? 0).compareTo(a['banRate'] ?? 0));
+        list.sort((a, b) => (b['banRate'] ?? 0).compareTo(a['banRate'] ?? 0));
       case 'name':
         list.sort((a, b) => (a['name'] ?? '')
             .toString()
@@ -93,7 +101,7 @@ class _HeroesPageState extends State<HeroesPage> {
   Map<String, List<dynamic>> get _tierGroups {
     final groups = <String, List<dynamic>>{};
     for (final hero in _filteredHeroes) {
-      final tier = hero['tier'] ?? 'C';
+      final tier = hero['tier'] ?? 'Unranked';
       groups.putIfAbsent(tier, () => []).add(hero);
     }
     return groups;
@@ -116,17 +124,26 @@ class _HeroesPageState extends State<HeroesPage> {
                       AppTheme.primaryGradient.createShader(bounds),
                   child: const Text('HEROES',
                       style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold)),
+                          color: Colors.white, fontWeight: FontWeight.bold)),
                 ),
                 actions: [
                   IconButton(
                     icon: const Icon(Icons.refresh),
-                    onPressed: _loadHeroes,
+                    tooltip: 'Refresh live data',
+                    onPressed: _isRefreshing
+                        ? null
+                        : () => _loadHeroes(forceRefresh: true),
                   ),
                 ],
               ),
               SliverToBoxAdapter(child: _buildFilterBar(context)),
+              SliverToBoxAdapter(
+                child: LiveRefreshHeader(
+                  refreshedAt: _lastRefreshedAt,
+                  isRefreshing: _isRefreshing,
+                  onRefresh: () => _loadHeroes(forceRefresh: true),
+                ),
+              ),
               if (_isLoading)
                 SliverPadding(
                   padding: const EdgeInsets.all(16),
@@ -142,16 +159,28 @@ class _HeroesPageState extends State<HeroesPage> {
                         List.generate(12, (index) => _buildLoadingCard())),
                   ),
                 )
-              else if (_error != null)
+              else if (_error != null && _heroes.isEmpty)
                 SliverToBoxAdapter(child: _buildErrorState())
               else if (_filteredHeroes.isEmpty)
                 SliverToBoxAdapter(child: _buildEmptyState())
-              else if (_sortBy == 'tier')
-                ..._buildTierSections()
-              else
-                SliverToBoxAdapter(
-                  child: _buildHeroWrap(_filteredHeroes),
-                ),
+              else ...[
+                if (_error != null)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Text(
+                        'Refresh failed: $_error. Showing the last successful live response.',
+                        style: const TextStyle(color: AppTheme.warningColor),
+                      ),
+                    ),
+                  ),
+                if (_sortBy == 'tier')
+                  ..._buildTierSections()
+                else
+                  SliverToBoxAdapter(
+                    child: _buildHeroWrap(_filteredHeroes),
+                  ),
+              ],
             ],
           ),
         ),
@@ -223,9 +252,7 @@ class _HeroesPageState extends State<HeroesPage> {
       child: Wrap(
         spacing: 12,
         runSpacing: 14,
-        children: heroes
-            .map((hero) => _buildHeroCard(context, hero))
-            .toList(),
+        children: heroes.map((hero) => _buildHeroCard(context, hero)).toList(),
       ),
     );
   }
@@ -247,12 +274,11 @@ class _HeroesPageState extends State<HeroesPage> {
                   onTap: () => setState(() => _selectedRole = role),
                   child: Container(
                     margin: const EdgeInsets.only(right: 6),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     decoration: BoxDecoration(
                       gradient: isSelected ? AppTheme.primaryGradient : null,
-                      color:
-                          isSelected ? null : AppTheme.surfaceColorLight,
+                      color: isSelected ? null : AppTheme.surfaceColorLight,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Center(
@@ -297,8 +323,7 @@ class _HeroesPageState extends State<HeroesPage> {
       onTap: () => setState(() => _sortBy = value),
       child: Container(
         margin: const EdgeInsets.only(right: 6),
-        padding:
-            const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
           color: isSelected
               ? AppTheme.accentColor.withValues(alpha: 0.2)
@@ -314,11 +339,9 @@ class _HeroesPageState extends State<HeroesPage> {
         child: Center(
           child: Text(label,
               style: TextStyle(
-                color: isSelected
-                    ? AppTheme.accentColor
-                    : AppTheme.textSecondary,
-                fontWeight:
-                    isSelected ? FontWeight.bold : FontWeight.normal,
+                color:
+                    isSelected ? AppTheme.accentColor : AppTheme.textSecondary,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                 fontSize: 11,
               )),
         ),
@@ -344,8 +367,7 @@ class _HeroesPageState extends State<HeroesPage> {
       padding: const EdgeInsets.all(48),
       child: Column(
         children: [
-          const Icon(Icons.error_outline,
-              color: AppTheme.errorColor, size: 48),
+          const Icon(Icons.error_outline, color: AppTheme.errorColor, size: 48),
           const SizedBox(height: 16),
           Text('Failed to load heroes',
               style: Theme.of(context).textTheme.titleMedium),
@@ -355,7 +377,7 @@ class _HeroesPageState extends State<HeroesPage> {
               textAlign: TextAlign.center),
           const SizedBox(height: 24),
           ElevatedButton.icon(
-            onPressed: _loadHeroes,
+            onPressed: () => _loadHeroes(forceRefresh: true),
             icon: const Icon(Icons.refresh),
             label: const Text('Retry'),
           ),
@@ -369,8 +391,8 @@ class _HeroesPageState extends State<HeroesPage> {
       padding: const EdgeInsets.all(48),
       child: Column(
         children: [
-                    const Icon(Icons.shield_outlined,
-                        color: AppTheme.textSecondary, size: 48),
+          const Icon(Icons.shield_outlined,
+              color: AppTheme.textSecondary, size: 48),
           const SizedBox(height: 16),
           Text('No heroes found',
               style: Theme.of(context).textTheme.titleMedium),
@@ -430,9 +452,10 @@ class _HeroesPageState extends State<HeroesPage> {
                         ? Image.network(
                             iconUrl,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) =>
-                                const Icon(Icons.person,
-                                    color: Colors.white54, size: 40),
+                            errorBuilder: (_, __, ___) => const Icon(
+                                Icons.person,
+                                color: Colors.white54,
+                                size: 40),
                           )
                         : const Icon(Icons.person,
                             color: Colors.white54, size: 40),
@@ -446,7 +469,7 @@ class _HeroesPageState extends State<HeroesPage> {
                     height: 8,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: _complexityColor(hero['tier'] ?? 'C'),
+                      color: _complexityColor(hero['tier'] ?? 'Unranked'),
                     ),
                   ),
                 ),

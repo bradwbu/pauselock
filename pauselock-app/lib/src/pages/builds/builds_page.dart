@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:pauselock_app/src/theme/app_theme.dart';
 import 'package:pauselock_app/src/services/pauselock_client.dart';
 import 'package:pauselock_app/src/utils/formatters.dart';
+import 'package:pauselock_app/src/widgets/live_refresh_header.dart';
 import 'package:shimmer/shimmer.dart';
 
 class BuildsPage extends StatefulWidget {
@@ -14,12 +15,14 @@ class BuildsPage extends StatefulWidget {
 }
 
 class _BuildsPageState extends State<BuildsPage> {
-  String _sortBy = 'winRate';
+  String _sortBy = 'popularity';
   bool _featuredOnly = false;
   List<dynamic> _featuredBuilds = [];
   List<dynamic> _allBuilds = [];
   bool _isLoading = true;
+  bool _isRefreshing = false;
   String? _error;
+  DateTime? _refreshedAt;
   Map<int, Map<String, dynamic>> _itemsCache = {};
 
   @override
@@ -28,12 +31,16 @@ class _BuildsPageState extends State<BuildsPage> {
     _loadBuilds();
   }
 
-  Future<void> _loadBuilds() async {
+  Future<void> _loadBuilds({bool forceRefresh = false}) async {
+    if (_isRefreshing) return;
     setState(() {
-      _isLoading = true;
+      _isLoading = _allBuilds.isEmpty;
+      _isRefreshing = forceRefresh;
       _error = null;
     });
     try {
+      final heroes =
+          await PauselockClient.getAllHeroes(forceRefresh: forceRefresh);
       _itemsCache = await PauselockClient.getAllItems();
       final featured = await PauselockClient.getFeaturedBuilds(limit: 3);
       final builds = await PauselockClient.getBuilds(filter: {
@@ -41,15 +48,20 @@ class _BuildsPageState extends State<BuildsPage> {
         'featuredOnly': _featuredOnly,
         if (widget.heroId != null) 'heroId': widget.heroId,
       });
+      if (!mounted) return;
       setState(() {
         _featuredBuilds = featured ?? [];
         _allBuilds = builds ?? [];
+        _refreshedAt = heroes.refreshedAt;
         _isLoading = false;
+        _isRefreshing = false;
       });
-    } catch (e) {
+    } catch (error) {
+      if (!mounted) return;
       setState(() {
-        _error = 'Failed to load builds. Pull down to retry.';
+        _error = '$error';
         _isLoading = false;
+        _isRefreshing = false;
       });
     }
   }
@@ -79,10 +91,25 @@ class _BuildsPageState extends State<BuildsPage> {
     if (slot == 'spirit') return Icons.auto_awesome;
     if (slot == 'vitality') return Icons.favorite;
     final name = (item['name'] ?? '').toString().toLowerCase();
-    if (name.contains('bullet') || name.contains('round') || name.contains('shot')) return Icons.gps_fixed;
-    if (name.contains('health') || name.contains('armor') || name.contains('regen') || name.contains('lifesteal')) return Icons.favorite;
-    if (name.contains('spirit') || name.contains('mystic') || name.contains('cooldown')) return Icons.auto_awesome;
-    if (name.contains('headshot') || name.contains('crit')) return Icons.ads_click;
+    if (name.contains('bullet') ||
+        name.contains('round') ||
+        name.contains('shot')) {
+      return Icons.gps_fixed;
+    }
+    if (name.contains('health') ||
+        name.contains('armor') ||
+        name.contains('regen') ||
+        name.contains('lifesteal')) {
+      return Icons.favorite;
+    }
+    if (name.contains('spirit') ||
+        name.contains('mystic') ||
+        name.contains('cooldown')) {
+      return Icons.auto_awesome;
+    }
+    if (name.contains('headshot') || name.contains('crit')) {
+      return Icons.ads_click;
+    }
     if (name.contains('heal')) return Icons.healing;
     return Icons.inventory_2;
   }
@@ -92,11 +119,8 @@ class _BuildsPageState extends State<BuildsPage> {
     if (_featuredOnly) {
       builds = builds.where((b) => b['isFeatured'] == true).toList();
     }
-    if (_sortBy == 'winRate') {
-      builds.sort((a, b) => (b['winRate'] ?? 0).compareTo(a['winRate'] ?? 0));
-    } else if (_sortBy == 'popularity') {
-      builds.sort((a, b) =>
-          (b['matchesPlayed'] ?? 0).compareTo(a['matchesPlayed'] ?? 0));
+    if (_sortBy == 'popularity') {
+      builds.sort((a, b) => (b['upvotes'] ?? 0).compareTo(a['upvotes'] ?? 0));
     } else if (_sortBy == 'recent') {
       builds.sort(
           (a, b) => (b['createdAt'] ?? '').compareTo(a['createdAt'] ?? ''));
@@ -111,7 +135,7 @@ class _BuildsPageState extends State<BuildsPage> {
         decoration: BoxDecoration(gradient: AppTheme.backgroundGradient),
         child: SafeArea(
           child: RefreshIndicator(
-            onRefresh: _loadBuilds,
+            onRefresh: () => _loadBuilds(forceRefresh: true),
             child: CustomScrollView(
               slivers: [
                 SliverAppBar(
@@ -132,6 +156,13 @@ class _BuildsPageState extends State<BuildsPage> {
                   ],
                 ),
                 SliverToBoxAdapter(child: _buildFilters(context)),
+                SliverToBoxAdapter(
+                  child: LiveRefreshHeader(
+                    refreshedAt: _refreshedAt,
+                    isRefreshing: _isRefreshing,
+                    onRefresh: () => _loadBuilds(forceRefresh: true),
+                  ),
+                ),
                 SliverToBoxAdapter(child: _buildFeaturedSection(context)),
                 if (_isLoading)
                   SliverList(
@@ -149,14 +180,14 @@ class _BuildsPageState extends State<BuildsPage> {
                   SliverList(
                     delegate: SliverChildListDelegate(
                       _filteredBuilds.map((build) {
-                        _seedCacheFromDetails(build);
+                        _cacheItemsFromBuild(build);
                         return _buildBuildCard(
                           context,
                           asInt(build['id']),
                           build['buildName'] ?? 'Unknown Build',
                           build['heroName'] ?? 'Unknown Hero',
                           formatCompactNumber(build['upvotes']),
-                          '${build['matchesPlayed'] ?? 0}',
+                          '${build['upvotes'] ?? 0}',
                           build['isFeatured'] ?? false,
                           (build['itemIds'] as List<dynamic>?) ?? [],
                           (build['items'] as List<dynamic>?) ?? [],
@@ -172,11 +203,13 @@ class _BuildsPageState extends State<BuildsPage> {
     );
   }
 
-  void _seedCacheFromDetails(Map<String, dynamic> build) {
+  void _cacheItemsFromBuild(Map<String, dynamic> build) {
     final details = (build['itemDetails'] as List<dynamic>?) ?? [];
     for (final detail in details) {
       if (detail is Map && detail['id'] != null) {
-        final id = detail['id'] is int ? detail['id'] : int.tryParse('${detail['id']}') ?? 0;
+        final id = detail['id'] is int
+            ? detail['id']
+            : int.tryParse('${detail['id']}') ?? 0;
         if (id > 0 && !_itemsCache.containsKey(id)) {
           _itemsCache[id] = Map<String, dynamic>.from(detail);
         }
@@ -214,7 +247,7 @@ class _BuildsPageState extends State<BuildsPage> {
               textAlign: TextAlign.center),
           const SizedBox(height: 24),
           ElevatedButton.icon(
-            onPressed: _loadBuilds,
+            onPressed: () => _loadBuilds(forceRefresh: true),
             icon: const Icon(Icons.refresh),
             label: const Text('Retry'),
           ),
@@ -228,7 +261,8 @@ class _BuildsPageState extends State<BuildsPage> {
       padding: const EdgeInsets.all(48),
       child: Column(
         children: [
-          const Icon(Icons.build_circle_outlined, color: AppTheme.textSecondary, size: 48),
+          const Icon(Icons.build_circle_outlined,
+              color: AppTheme.textSecondary, size: 48),
           const SizedBox(height: 16),
           Text('No builds found',
               style: Theme.of(context).textTheme.titleMedium),
@@ -254,9 +288,6 @@ class _BuildsPageState extends State<BuildsPage> {
         child: Row(
           children: [
             Text('Sort by:', style: Theme.of(context).textTheme.bodySmall),
-            const SizedBox(width: 8),
-            _buildFilterChip('Win Rate', _sortBy == 'winRate',
-                () => setState(() => _sortBy = 'winRate')),
             const SizedBox(width: 8),
             _buildFilterChip('Popularity', _sortBy == 'popularity',
                 () => setState(() => _sortBy = 'popularity')),
@@ -324,79 +355,82 @@ class _BuildsPageState extends State<BuildsPage> {
               itemCount: _featuredBuilds.length,
               itemBuilder: (context, index) {
                 final build = _featuredBuilds[index];
-                    return InkWell(
-                      onTap: () => context.go('/build/${build['id']}'),
-                      borderRadius: BorderRadius.circular(16),
-                      child: Container(
-                        width: 180,
-                        margin: const EdgeInsets.only(right: 12),
-                        decoration: AppTheme.glassDecoration,
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              height: 80,
-                              decoration: BoxDecoration(
-                                gradient: AppTheme.primaryGradient,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: const Center(
-                                  child: Icon(Icons.build,
-                                      color: Colors.white, size: 40)),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(build['buildName'] ?? 'Unknown',
-                                style: Theme.of(context).textTheme.titleSmall),
-                            Text('By ${build['author'] ?? 'Unknown'}',
-                                style: Theme.of(context).textTheme.bodySmall),
-                            const SizedBox(height: 4),
-                            Wrap(
-                              spacing: 4,
-                              runSpacing: 4,
-                              children: () {
-                                final ids = (build['itemIds'] as List<dynamic>?) ?? [];
-                                return ids.take(4).map<Widget>((id) {
-                                  final intId = int.tryParse('$id') ?? 0;
-                                  final item = _itemsCache[intId];
-                                  if (item != null && item['imageUrl']!.toString().isNotEmpty) {
-                                    return Image.network(
-                                      item['imageUrl'],
-                                      width: 18, height: 18,
-                                      errorBuilder: (_, __, ___) => Icon(
-                                        _itemIcon(item), size: 14,
-                                        color: AppTheme.accentColor,
-                                      ),
-                                    );
-                                  }
-                                  return Icon(
-                                    _itemIcon(item), size: 14,
+                return InkWell(
+                  onTap: () => context.go('/build/${build['id']}'),
+                  borderRadius: BorderRadius.circular(16),
+                  child: Container(
+                    width: 180,
+                    margin: const EdgeInsets.only(right: 12),
+                    decoration: AppTheme.glassDecoration,
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          height: 80,
+                          decoration: BoxDecoration(
+                            gradient: AppTheme.primaryGradient,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Center(
+                              child: Icon(Icons.build,
+                                  color: Colors.white, size: 40)),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(build['buildName'] ?? 'Unknown',
+                            style: Theme.of(context).textTheme.titleSmall),
+                        Text('By ${build['author'] ?? 'Unknown'}',
+                            style: Theme.of(context).textTheme.bodySmall),
+                        const SizedBox(height: 4),
+                        Wrap(
+                          spacing: 4,
+                          runSpacing: 4,
+                          children: () {
+                            final ids =
+                                (build['itemIds'] as List<dynamic>?) ?? [];
+                            return ids.take(4).map<Widget>((id) {
+                              final intId = int.tryParse('$id') ?? 0;
+                              final item = _itemsCache[intId];
+                              if (item != null &&
+                                  item['imageUrl']!.toString().isNotEmpty) {
+                                return Image.network(
+                                  item['imageUrl'],
+                                  width: 18,
+                                  height: 18,
+                                  errorBuilder: (_, __, ___) => Icon(
+                                    _itemIcon(item),
+                                    size: 14,
                                     color: AppTheme.accentColor,
-                                  );
-                                }).toList();
-                              }(),
-                            ),
-                            const Spacer(),
-                            Row(
-                              children: [
-                                const Icon(Icons.thumb_up,
-                                    size: 14, color: AppTheme.successColor),
-                                const SizedBox(width: 4),
-                                Text(formatCompactNumber(build['upvotes']),
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodySmall
-                                        ?.copyWith(color: AppTheme.successColor)),
-                                const Spacer(),
-                                Text(
-                                    '${formatCompactNumber(build['matchesPlayed'])} weekly',
-                                    style: Theme.of(context).textTheme.bodySmall),
-                              ],
+                                  ),
+                                );
+                              }
+                              return Icon(
+                                _itemIcon(item),
+                                size: 14,
+                                color: AppTheme.accentColor,
+                              );
+                            }).toList();
+                          }(),
+                        ),
+                        const Spacer(),
+                        Row(
+                          children: [
+                            const Icon(Icons.thumb_up,
+                                size: 14, color: AppTheme.successColor),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${formatCompactNumber(build['upvotes'])} favorites',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(color: AppTheme.successColor),
                             ),
                           ],
                         ),
-                      ),
-                    );
+                      ],
+                    ),
+                  ),
+                );
               },
             ),
           ),
@@ -405,8 +439,16 @@ class _BuildsPageState extends State<BuildsPage> {
     );
   }
 
-  Widget _buildBuildCard(BuildContext context, int id, String name, String hero,
-      String favorites, String matches, bool isFeatured, List<dynamic> itemIds, List<dynamic> itemNames) {
+  Widget _buildBuildCard(
+      BuildContext context,
+      int id,
+      String name,
+      String hero,
+      String favorites,
+      String matches,
+      bool isFeatured,
+      List<dynamic> itemIds,
+      List<dynamic> itemNames) {
     final resolvedItems = _resolveItems(itemIds, itemNames);
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -456,7 +498,8 @@ class _BuildsPageState extends State<BuildsPage> {
               runSpacing: 4,
               children: resolvedItems.take(3).map((item) {
                 return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
                     color: AppTheme.primaryColor.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(4),
@@ -464,12 +507,18 @@ class _BuildsPageState extends State<BuildsPage> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (item['imageUrl'] != null && item['imageUrl'].toString().isNotEmpty)
-                        Image.network(item['imageUrl'], width: 12, height: 12,
-                          errorBuilder: (_, __, ___) => Icon(_itemIcon(item), size: 12, color: AppTheme.primaryColor),
+                      if (item['imageUrl'] != null &&
+                          item['imageUrl'].toString().isNotEmpty)
+                        Image.network(
+                          item['imageUrl'],
+                          width: 12,
+                          height: 12,
+                          errorBuilder: (_, __, ___) => Icon(_itemIcon(item),
+                              size: 12, color: AppTheme.primaryColor),
                         )
                       else
-                        Icon(_itemIcon(item), size: 12, color: AppTheme.primaryColor),
+                        Icon(_itemIcon(item),
+                            size: 12, color: AppTheme.primaryColor),
                       const SizedBox(width: 4),
                       Text(
                         item['name']?.toString() ?? '',
@@ -492,7 +541,7 @@ class _BuildsPageState extends State<BuildsPage> {
             Text(favorites,
                 style: const TextStyle(
                     color: AppTheme.successColor, fontWeight: FontWeight.bold)),
-            Text('${formatCompactNumber(matches)} weekly',
+            Text('favorites',
                 style: Theme.of(context).textTheme.bodySmall),
           ],
         ),
@@ -500,6 +549,4 @@ class _BuildsPageState extends State<BuildsPage> {
       ),
     );
   }
-
-
 }

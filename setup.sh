@@ -16,7 +16,7 @@ if ! command -v flutter &> /dev/null; then
     exit 1
 fi
 
-echo "Setting up Serverpod backend..."
+echo "Setting up Dart API backend..."
 cd pauselock-server
 dart pub get
 echo "Serverpod dependencies installed."
@@ -30,10 +30,8 @@ echo ""
 echo "Setup complete!"
 echo ""
 echo "Next steps:"
-echo "1. Set up MySQL database 'pauselock' and update pauselock-server/config/server.yaml"
-echo "2. Run 'dart run serverpod create-migrations' in pauselock-server"
-echo "3. Run 'dart run serverpod apply-migrations' in pauselock-server"
-echo "4. Start server: cd pauselock-server && dart bin/server.dart"
-echo "5. Start frontend: cd pauselock-app && flutter run -d chrome"
+echo "1. Start API: cd pauselock-server && dart bin/server.dart"
+echo "2. Start frontend: cd pauselock-app && flutter run -d chrome"
+echo "3. Read DEPLOYMENT.md before configuring an administrator or deploying"
 echo ""
-echo "Visit http://localhost:8080 for the API and http://localhost:3000 for the web app"
+echo "Visit http://localhost:8080/health for the API. Flutter prints the web development URL when it starts."

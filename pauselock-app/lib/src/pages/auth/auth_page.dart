@@ -56,6 +56,13 @@ class _AuthPageState extends State<AuthPage> {
           _passwordController.text,
         );
       } else {
+        if (_passwordController.text.length < 12) {
+          setState(() {
+            _error = 'Password must be at least 12 characters';
+            _isLoading = false;
+          });
+          return;
+        }
         if (_passwordController.text != _confirmPasswordController.text) {
           setState(() {
             _error = 'Passwords do not match';
@@ -215,6 +222,7 @@ class _AuthPageState extends State<AuthPage> {
     return TextField(
       controller: controller,
       obscureText: obscure,
+      maxLength: obscure ? 1024 : null,
       style: const TextStyle(color: AppTheme.textPrimary),
       decoration: InputDecoration(
         labelText: label,

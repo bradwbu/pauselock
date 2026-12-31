@@ -123,8 +123,8 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
       setState(() => _error = 'New passwords do not match');
       return;
     }
-    if (_newPasswordController.text.length < 6) {
-      setState(() => _error = 'New password must be at least 6 characters');
+    if (_newPasswordController.text.length < 12) {
+      setState(() => _error = 'New password must be at least 12 characters');
       return;
     }
 

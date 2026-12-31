@@ -38,7 +38,7 @@ class _LorePageState extends State<LorePage> {
     try {
       final heroes = await PauselockClient.getAllHeroes();
       setState(() {
-        _heroes = heroes ?? [];
+        _heroes = heroes.heroes;
         _isLoading = false;
       });
     } catch (e) {
@@ -182,7 +182,7 @@ class _LorePageState extends State<LorePage> {
     final lore = hero['lore'] ?? '';
     final playstyle = hero['playstyle'] ?? '';
     final description = hero['description'] ?? '';
-    final tier = hero['tier'] ?? 'C';
+    final tier = hero['tier'] ?? 'Unranked';
     final teaser = lore.isNotEmpty
         ? lore
         : playstyle.isNotEmpty

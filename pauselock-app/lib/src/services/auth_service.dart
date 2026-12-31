@@ -1,10 +1,33 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:pauselock_app/src/services/api_error.dart';
 import 'package:pauselock_app/src/services/local_storage_service.dart';
 
 class AuthService {
   static Map<String, dynamic>? _currentUser;
   static String? _token;
+  static http.Client _client = http.Client();
+  static Uri Function(String path)? _uriBuilder;
+
+  static void configureForTesting({
+    http.Client? client,
+    Uri Function(String path)? uriBuilder,
+  }) {
+    if (client != null) {
+      _client.close();
+      _client = client;
+    }
+    _uriBuilder = uriBuilder;
+  }
+
+  static void resetForTesting() {
+    _token = null;
+    _currentUser = null;
+    _uriBuilder = null;
+    _client.close();
+    _client = http.Client();
+  }
+
   static Map<String, dynamic>? get currentUser => _currentUser;
   static String? get token => _token;
   static bool get isLoggedIn => _token != null && _currentUser != null;
@@ -33,7 +56,9 @@ class AuthService {
       LocalStorageService.saveAuthToken(_token!);
       LocalStorageService.saveAuthUser(_currentUser!);
     }
-    return result is Map ? Map<String, dynamic>.from(result) : {'error': 'Registration failed'};
+    return result is Map
+        ? Map<String, dynamic>.from(result)
+        : {'error': 'Registration failed'};
   }
 
   static Future<Map<String, dynamic>> login(
@@ -48,7 +73,9 @@ class AuthService {
       LocalStorageService.saveAuthToken(_token!);
       LocalStorageService.saveAuthUser(_currentUser!);
     }
-    return result is Map ? Map<String, dynamic>.from(result) : {'error': 'Login failed'};
+    return result is Map
+        ? Map<String, dynamic>.from(result)
+        : {'error': 'Login failed'};
   }
 
   static Future<void> logout() async {
@@ -74,7 +101,10 @@ class AuthService {
   }
 
   static Future<Map<String, dynamic>> updateProfile(
-      {String? username, String? email, String? firstName, String? lastName}) async {
+      {String? username,
+      String? email,
+      String? firstName,
+      String? lastName}) async {
     final body = <String, dynamic>{};
     if (username != null) body['username'] = username;
     if (email != null) body['email'] = email;
@@ -85,7 +115,9 @@ class AuthService {
       _currentUser = Map<String, dynamic>.from(result);
       LocalStorageService.saveAuthUser(_currentUser!);
     }
-    return result is Map ? Map<String, dynamic>.from(result) : {'error': 'Update failed'};
+    return result is Map
+        ? Map<String, dynamic>.from(result)
+        : {'error': 'Update failed'};
   }
 
   static Future<Map<String, dynamic>> changePassword(
@@ -104,7 +136,9 @@ class AuthService {
       _currentUser?['steamAccountId'] = steamAccountId;
       LocalStorageService.saveAuthUser(_currentUser!);
     }
-    return result is Map ? Map<String, dynamic>.from(result) : {'error': 'Link failed'};
+    return result is Map
+        ? Map<String, dynamic>.from(result)
+        : {'error': 'Link failed'};
   }
 
   static Future<Map<String, dynamic>> unlinkSteam() async {
@@ -113,7 +147,9 @@ class AuthService {
       _currentUser?['steamAccountId'] = null;
       LocalStorageService.saveAuthUser(_currentUser!);
     }
-    return result is Map ? Map<String, dynamic>.from(result) : {'error': 'Unlink failed'};
+    return result is Map
+        ? Map<String, dynamic>.from(result)
+        : {'error': 'Unlink failed'};
   }
 
   static Future<Map<String, dynamic>?> getPublicProfile(int userId) async {
@@ -141,34 +177,6 @@ class AuthService {
   static Future<Map<String, dynamic>> deleteUser(int userId) async {
     return await _postJson('/admin/delete-user', {
       'userId': userId,
-    });
-  }
-
-  static Future<Map<String, dynamic>> getTierOverrides() async {
-    final result = await _getJson('/admin/tier-overrides');
-    if (result is Map) return Map<String, dynamic>.from(result);
-    return <String, dynamic>{};
-  }
-
-  static Future<Map<String, dynamic>> setTierOverride(
-      int heroId, String tier) async {
-    return await _postJson('/admin/set-tier', {
-      'heroId': heroId,
-      'tier': tier,
-    });
-  }
-
-  static Future<Map<String, dynamic>> removeTierOverride(int heroId) async {
-    return await _postJson('/admin/remove-tier', {
-      'heroId': heroId,
-    });
-  }
-
-  static Future<Map<String, dynamic>> saveAllTiers(
-      Map<int, String> tierMap) async {
-    final tiersJson = tierMap.map((k, v) => MapEntry('$k', v));
-    return await _postJson('/admin/save-tiers', {
-      'tiers': tiersJson,
     });
   }
 
@@ -208,25 +216,6 @@ class AuthService {
     });
   }
 
-  static Future<Map<String, dynamic>> voteHero(int heroId, String tier) async {
-    return await _postJson('/hero/vote', {
-      'heroId': heroId,
-      'tier': tier,
-    });
-  }
-
-  static Future<Map<String, dynamic>> removeHeroVote(int heroId) async {
-    return await _postJson('/hero/unvote', {
-      'heroId': heroId,
-    });
-  }
-
-  static Future<Map<String, dynamic>?> getHeroVoteStats(int heroId) async {
-    final result = await _getJson('/hero/vote-stats?heroId=$heroId');
-    if (result is Map) return Map<String, dynamic>.from(result);
-    return null;
-  }
-
   static Future<dynamic> _getJson(String path) async {
     try {
       final uri = _buildUri(path);
@@ -234,21 +223,20 @@ class AuthService {
         'Accept': 'application/json',
         if (_token != null) 'Authorization': 'Bearer $_token',
       };
-      final response = await http.get(uri, headers: headers);
-      if (response.statusCode == 403) {
+      final response = await _client
+          .get(uri, headers: headers)
+          .timeout(const Duration(seconds: 15));
+      if (response.statusCode == 401) {
         _token = null;
         _currentUser = null;
-        return {
-          'error': 'Session expired. Please log in again.',
-          'auth_error': true
-        };
+        await LocalStorageService.clearAuth();
       }
       if (response.statusCode < 200 || response.statusCode >= 300) {
-        return {'error': 'HTTP ${response.statusCode}'};
+        return apiErrorResponse(response);
       }
       return jsonDecode(response.body);
-    } catch (e) {
-      return {'error': e.toString()};
+    } catch (error) {
+      return apiExceptionResponse(error);
     }
   }
 
@@ -261,29 +249,28 @@ class AuthService {
         'Accept': 'application/json',
         if (_token != null) 'Authorization': 'Bearer $_token',
       };
-      final response =
-          await http.post(uri, headers: headers, body: jsonEncode(body));
-      if (response.statusCode == 403) {
+      final response = await _client
+          .post(uri, headers: headers, body: jsonEncode(body))
+          .timeout(const Duration(seconds: 15));
+      if (response.statusCode == 401) {
         _token = null;
         _currentUser = null;
-        return {
-          'error': 'Session expired. Please log in again.',
-          'auth_error': true
-        };
+        await LocalStorageService.clearAuth();
       }
       if (response.statusCode < 200 || response.statusCode >= 300) {
-        return {'error': 'HTTP ${response.statusCode}'};
+        return apiErrorResponse(response);
       }
       return jsonDecode(response.body);
-    } catch (e) {
-      return {'error': e.toString()};
+    } catch (error) {
+      return apiExceptionResponse(error);
     }
   }
 
   static Uri _buildUri(String path) {
+    if (_uriBuilder != null) return _uriBuilder!(path);
     final base = Uri.base;
     String baseApi;
-    if (base.host == 'localhost') {
+    if (base.host == 'localhost' || base.host == '127.0.0.1') {
       baseApi = 'http://localhost:8080';
     } else {
       baseApi = '${base.origin}/api';

@@ -4,6 +4,7 @@ import 'package:pauselock_app/src/services/pauselock_client.dart';
 import 'package:pauselock_app/src/services/local_storage_service.dart';
 import 'package:pauselock_app/src/theme/app_theme.dart';
 import 'package:pauselock_app/src/utils/formatters.dart';
+import 'package:pauselock_app/src/widgets/live_refresh_header.dart';
 
 class BuildDetailPage extends StatefulWidget {
   final int buildId;
@@ -16,6 +17,8 @@ class BuildDetailPage extends StatefulWidget {
 
 class _BuildDetailPageState extends State<BuildDetailPage> {
   bool _isFavorite = false;
+  bool _isRefreshing = false;
+  int _refreshVersion = 0;
 
   @override
   void initState() {
@@ -40,10 +43,28 @@ class _BuildDetailPageState extends State<BuildDetailPage> {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_isFavorite ? 'Removed from saved builds' : 'Added to saved builds'),
+          content: Text(_isFavorite
+              ? 'Removed from saved builds'
+              : 'Added to saved builds'),
           duration: const Duration(seconds: 2),
         ),
       );
+    }
+  }
+
+  Future<void> _refreshBuild() async {
+    setState(() => _isRefreshing = true);
+    try {
+      await PauselockClient.getAllHeroes(forceRefresh: true);
+      if (mounted) setState(() => _refreshVersion++);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Live refresh failed: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isRefreshing = false);
     }
   }
 
@@ -57,7 +78,9 @@ class _BuildDetailPageState extends State<BuildDetailPage> {
             future: PauselockClient.getBuildById(widget.buildId),
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator(color: AppTheme.primaryColor));
+                return const Center(
+                    child: CircularProgressIndicator(
+                        color: AppTheme.primaryColor));
               }
               final build = snapshot.data;
               if (snapshot.hasError || build == null) {
@@ -74,7 +97,8 @@ class _BuildDetailPageState extends State<BuildDetailPage> {
               final weaponItems = _filterBySlot(items, 'weapon');
               final spiritItems = _filterBySlot(items, 'spirit');
               final vitalityItems = _filterBySlot(items, 'vitality');
-              final otherItems = _filterOther(items, ['weapon', 'spirit', 'vitality']);
+              final otherItems =
+                  _filterOther(items, ['weapon', 'spirit', 'vitality']);
 
               return CustomScrollView(
                 slivers: [
@@ -99,23 +123,59 @@ class _BuildDetailPageState extends State<BuildDetailPage> {
                       IconButton(
                         icon: Icon(
                           _isFavorite ? Icons.star : Icons.star_border,
-                          color: _isFavorite ? AppTheme.primaryColor : Colors.white,
+                          color: _isFavorite
+                              ? AppTheme.primaryColor
+                              : Colors.white,
                         ),
                         onPressed: _toggleFavorite,
                       ),
+                      IconButton(
+                        tooltip: 'Refresh live data',
+                        icon: const Icon(Icons.refresh),
+                        onPressed: _isRefreshing ? null : _refreshBuild,
+                      ),
                     ],
                   ),
+                  SliverToBoxAdapter(
+                    child: LiveRefreshHeader(
+                      refreshedAt: DateTime.tryParse('${build['refreshedAt']}'),
+                      isRefreshing: _isRefreshing,
+                      onRefresh: _refreshBuild,
+                    ),
+                  ),
                   SliverToBoxAdapter(child: _buildHeader(context, build)),
-                  SliverToBoxAdapter(child: _buildStats(context, build, items.length, totalCost)),
+                  SliverToBoxAdapter(
+                      child:
+                          _buildStats(context, build, items.length, totalCost)),
                   SliverToBoxAdapter(child: _buildDescription(context, build)),
                   if (weaponItems.isNotEmpty)
-                    SliverToBoxAdapter(child: _buildSlotSection(context, 'Weapon', Icons.gps_fixed, AppTheme.primaryColor, weaponItems)),
+                    SliverToBoxAdapter(
+                        child: _buildSlotSection(
+                            context,
+                            'Weapon',
+                            Icons.gps_fixed,
+                            AppTheme.primaryColor,
+                            weaponItems)),
                   if (spiritItems.isNotEmpty)
-                    SliverToBoxAdapter(child: _buildSlotSection(context, 'Spirit', Icons.auto_awesome, AppTheme.secondaryColor, spiritItems)),
+                    SliverToBoxAdapter(
+                        child: _buildSlotSection(
+                            context,
+                            'Spirit',
+                            Icons.auto_awesome,
+                            AppTheme.secondaryColor,
+                            spiritItems)),
                   if (vitalityItems.isNotEmpty)
-                    SliverToBoxAdapter(child: _buildSlotSection(context, 'Vitality', Icons.favorite, AppTheme.successColor, vitalityItems)),
+                    SliverToBoxAdapter(
+                        child: _buildSlotSection(
+                            context,
+                            'Vitality',
+                            Icons.favorite,
+                            AppTheme.successColor,
+                            vitalityItems)),
                   if (otherItems.isNotEmpty)
-                    SliverToBoxAdapter(child: _buildSlotSection(context, 'Other', Icons.category, AppTheme.accentColor, otherItems)),
+                    SliverToBoxAdapter(
+                        child: _buildSlotSection(context, 'Other',
+                            Icons.category, AppTheme.accentColor, otherItems)),
                   if (tags.isNotEmpty)
                     SliverToBoxAdapter(child: _buildTags(context, tags)),
                   const SliverToBoxAdapter(child: SizedBox(height: 32)),
@@ -128,14 +188,16 @@ class _BuildDetailPageState extends State<BuildDetailPage> {
     );
   }
 
-  List<Map<String, dynamic>> _filterBySlot(List<dynamic> items, String slotType) {
+  List<Map<String, dynamic>> _filterBySlot(
+      List<dynamic> items, String slotType) {
     return items.whereType<Map<String, dynamic>>().where((item) {
       final slot = '${item['slotType'] ?? ''}'.toLowerCase();
       return slot == slotType;
     }).toList();
   }
 
-  List<Map<String, dynamic>> _filterOther(List<dynamic> items, List<String> excludeSlots) {
+  List<Map<String, dynamic>> _filterOther(
+      List<dynamic> items, List<String> excludeSlots) {
     final excludeSet = excludeSlots.map((s) => s.toLowerCase()).toSet();
     return items.whereType<Map<String, dynamic>>().where((item) {
       final slot = '${item['slotType'] ?? ''}'.toLowerCase();
@@ -166,7 +228,8 @@ class _BuildDetailPageState extends State<BuildDetailPage> {
                     child: Image.network(
                       build['heroIconUrl'] ?? '',
                       fit: BoxFit.cover,
-                      errorBuilder: (c, e, s) => const Icon(Icons.person, color: Colors.white54),
+                      errorBuilder: (c, e, s) =>
+                          const Icon(Icons.person, color: Colors.white54),
                     ),
                   ),
                 ),
@@ -201,22 +264,20 @@ class _BuildDetailPageState extends State<BuildDetailPage> {
     );
   }
 
-  Widget _buildStats(BuildContext context, Map<String, dynamic> build, int itemCount, int totalCost) {
+  Widget _buildStats(BuildContext context, Map<String, dynamic> build,
+      int itemCount, int totalCost) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
-          _metric(context, Icons.star,
-              formatCompactNumber(build['upvotes']), 'favorites'),
+          _metric(context, Icons.star, formatCompactNumber(build['upvotes']),
+              'favorites'),
           const SizedBox(width: 12),
           _metric(context, Icons.trending_up,
-              formatCompactNumber(build['matchesPlayed']), 'weekly'),
+              formatCompactNumber(build['weeklyFavorites']), 'this week'),
           const SizedBox(width: 12),
-          _metric(context, Icons.percent,
-              formatPercent(build['winRate']), 'win rate'),
-          const SizedBox(width: 12),
-          _metric(context, Icons.attach_money,
-              formatCompactNumber(totalCost), 'total cost'),
+          _metric(context, Icons.attach_money, formatCompactNumber(totalCost),
+              'total cost'),
         ],
       ),
     );
@@ -235,7 +296,9 @@ class _BuildDetailPageState extends State<BuildDetailPage> {
             const SizedBox(height: 6),
             Text(value,
                 style: const TextStyle(
-                    color: AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 14)),
+                    color: AppTheme.textPrimary,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14)),
             Text(label, style: Theme.of(context).textTheme.bodySmall),
           ],
         ),
@@ -256,9 +319,10 @@ class _BuildDetailPageState extends State<BuildDetailPage> {
     );
   }
 
-  Widget _buildSlotSection(
-      BuildContext context, String slotName, IconData slotIcon, Color slotColor, List<Map<String, dynamic>> items) {
-    final totalSlotCost = items.fold<int>(0, (sum, item) => sum + (item['cost'] ?? 0) as int);
+  Widget _buildSlotSection(BuildContext context, String slotName,
+      IconData slotIcon, Color slotColor, List<Map<String, dynamic>> items) {
+    final totalSlotCost =
+        items.fold<int>(0, (sum, item) => sum + (item['cost'] ?? 0) as int);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Column(
@@ -270,12 +334,18 @@ class _BuildDetailPageState extends State<BuildDetailPage> {
               const SizedBox(width: 8),
               Text(
                 '$slotName (${items.length})',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(color: slotColor),
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(color: slotColor),
               ),
               const Spacer(),
               Text(
                 '${formatCompactNumber(totalSlotCost)} souls',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: slotColor.withValues(alpha: 0.7)),
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(color: slotColor.withValues(alpha: 0.7)),
               ),
             ],
           ),
@@ -283,14 +353,17 @@ class _BuildDetailPageState extends State<BuildDetailPage> {
           Wrap(
             spacing: 10,
             runSpacing: 10,
-            children: items.map((item) => _buildItemCard(context, item, slotColor)).toList(),
+            children: items
+                .map((item) => _buildItemCard(context, item, slotColor))
+                .toList(),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildItemCard(BuildContext context, Map<String, dynamic> item, Color slotColor) {
+  Widget _buildItemCard(
+      BuildContext context, Map<String, dynamic> item, Color slotColor) {
     final name = item['name']?.toString() ?? 'Unknown Item';
     final imageUrl = item['imageUrl']?.toString() ?? '';
     final cost = item['cost'] ?? 0;
@@ -320,7 +393,8 @@ class _BuildDetailPageState extends State<BuildDetailPage> {
             decoration: BoxDecoration(
               color: AppTheme.surfaceColor,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: tierColor.withValues(alpha: 0.5), width: 1),
+              border:
+                  Border.all(color: tierColor.withValues(alpha: 0.5), width: 1),
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(7),
@@ -328,7 +402,8 @@ class _BuildDetailPageState extends State<BuildDetailPage> {
                   ? Image.network(
                       imageUrl,
                       fit: BoxFit.cover,
-                      errorBuilder: (context, error, stack) => Icon(Icons.category, size: 20, color: tierColor),
+                      errorBuilder: (context, error, stack) =>
+                          Icon(Icons.category, size: 20, color: tierColor),
                     )
                   : Icon(Icons.category, size: 20, color: tierColor),
             ),
@@ -342,9 +417,9 @@ class _BuildDetailPageState extends State<BuildDetailPage> {
                 Text(
                   name,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.textPrimary,
-                  ),
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.textPrimary,
+                      ),
                   overflow: TextOverflow.ellipsis,
                   maxLines: 2,
                 ),
@@ -356,9 +431,9 @@ class _BuildDetailPageState extends State<BuildDetailPage> {
                     Text(
                       '${formatCompactNumber(cost)}s',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppTheme.textSecondary,
-                        fontSize: 11,
-                      ),
+                            color: AppTheme.textSecondary,
+                            fontSize: 11,
+                          ),
                     ),
                   ],
                 ),
@@ -395,14 +470,18 @@ class _BuildDetailPageState extends State<BuildDetailPage> {
       child: Wrap(
         spacing: 8,
         runSpacing: 8,
-        children: tags.map((tag) => Chip(
-          label: Text('$tag'),
-          backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
-          side: BorderSide(color: AppTheme.primaryColor.withValues(alpha: 0.3)),
-          labelStyle: const TextStyle(color: AppTheme.textPrimary, fontSize: 12),
-          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          visualDensity: VisualDensity.compact,
-        )).toList(),
+        children: tags
+            .map((tag) => Chip(
+                  label: Text('$tag'),
+                  backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
+                  side: BorderSide(
+                      color: AppTheme.primaryColor.withValues(alpha: 0.3)),
+                  labelStyle: const TextStyle(
+                      color: AppTheme.textPrimary, fontSize: 12),
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  visualDensity: VisualDensity.compact,
+                ))
+            .toList(),
       ),
     );
   }

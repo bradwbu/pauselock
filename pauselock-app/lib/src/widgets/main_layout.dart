@@ -12,7 +12,7 @@ class MainLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isDesktop = MediaQuery.of(context).size.width >= 900;
-    
+
     if (isDesktop) {
       return Scaffold(
         body: Row(
@@ -81,7 +81,8 @@ class MainLayout extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(24, 40, 24, 40),
               child: Row(
                 children: [
-                  Icon(Icons.pause_circle_filled, color: AppTheme.primaryColor, size: 32),
+                  Icon(Icons.pause_circle_filled,
+                      color: AppTheme.primaryColor, size: 32),
                   SizedBox(width: 12),
                   Text(
                     'PAUSELOCK',
@@ -96,30 +97,69 @@ class MainLayout extends StatelessWidget {
               ),
             ),
           if (isMobile) const SizedBox(height: 40),
-          
           const _SectionHeader(title: 'MENU'),
-          _NavItem(icon: Icons.home_rounded, label: 'Home', route: '/', currentPath: GoRouterState.of(context).uri.path),
-          _NavItem(icon: Icons.search_rounded, label: 'Search Players', route: '/search', currentPath: GoRouterState.of(context).uri.path),
-          _NavItem(icon: Icons.leaderboard_rounded, label: 'Leaderboard', route: '/leaderboard', currentPath: GoRouterState.of(context).uri.path),
-          _NavItem(icon: Icons.star_rounded, label: 'Ranks', route: '/ranks', currentPath: GoRouterState.of(context).uri.path),
-          
+          _NavItem(
+              icon: Icons.home_rounded,
+              label: 'Home',
+              route: '/',
+              currentPath: GoRouterState.of(context).uri.path),
+          _NavItem(
+              icon: Icons.search_rounded,
+              label: 'Search Players',
+              route: '/search',
+              currentPath: GoRouterState.of(context).uri.path),
+          _NavItem(
+              icon: Icons.leaderboard_rounded,
+              label: 'Leaderboard',
+              route: '/leaderboard',
+              currentPath: GoRouterState.of(context).uri.path),
+          _NavItem(
+              icon: Icons.star_rounded,
+              label: 'Ranks',
+              route: '/ranks',
+              currentPath: GoRouterState.of(context).uri.path),
           const SizedBox(height: 20),
           const _SectionHeader(title: 'GAME DATA'),
-          _NavItem(icon: Icons.people_alt_rounded, label: 'Heroes', route: '/heroes', currentPath: GoRouterState.of(context).uri.path),
-          _NavItem(icon: Icons.auto_stories_rounded, label: 'Lore', route: '/lore', currentPath: GoRouterState.of(context).uri.path),
-          _NavItem(icon: Icons.build_circle_rounded, label: 'Builds', route: '/builds', currentPath: GoRouterState.of(context).uri.path),
-          _NavItem(icon: Icons.emoji_events_rounded, label: 'Pro Builds', route: '/probuilds', currentPath: GoRouterState.of(context).uri.path),
-          
+          _NavItem(
+              icon: Icons.people_alt_rounded,
+              label: 'Heroes',
+              route: '/heroes',
+              currentPath: GoRouterState.of(context).uri.path),
+          _NavItem(
+              icon: Icons.auto_stories_rounded,
+              label: 'Lore',
+              route: '/lore',
+              currentPath: GoRouterState.of(context).uri.path),
+          _NavItem(
+              icon: Icons.build_circle_rounded,
+              label: 'Builds',
+              route: '/builds',
+              currentPath: GoRouterState.of(context).uri.path),
+          _NavItem(
+              icon: Icons.emoji_events_rounded,
+              label: 'Featured Builds',
+              route: '/probuilds',
+              currentPath: GoRouterState.of(context).uri.path),
           const SizedBox(height: 20),
           const _SectionHeader(title: 'PERSONAL'),
-          _NavItem(icon: Icons.person_rounded, label: 'My Profile', route: '/profile', currentPath: GoRouterState.of(context).uri.path),
+          _NavItem(
+              icon: Icons.person_rounded,
+              label: 'My Profile',
+              route: '/profile',
+              currentPath: GoRouterState.of(context).uri.path),
           if (isLoggedIn)
-            _NavItem(icon: Icons.settings_rounded, label: 'Account Settings', route: '/account', currentPath: GoRouterState.of(context).uri.path),
+            _NavItem(
+                icon: Icons.settings_rounded,
+                label: 'Account Settings',
+                route: '/account',
+                currentPath: GoRouterState.of(context).uri.path),
           if (isAdmin)
-            _NavItem(icon: Icons.admin_panel_settings, label: 'Admin Panel', route: '/admin', currentPath: GoRouterState.of(context).uri.path),
-          
+            _NavItem(
+                icon: Icons.admin_panel_settings,
+                label: 'Admin Panel',
+                route: '/admin',
+                currentPath: GoRouterState.of(context).uri.path),
           const Spacer(),
-
           if (isLoggedIn) ...[
             Container(
               margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -132,7 +172,8 @@ class MainLayout extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 14,
-                    backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.2),
+                    backgroundColor:
+                        AppTheme.primaryColor.withValues(alpha: 0.2),
                     child: Text(
                       (username ?? 'U')[0].toUpperCase(),
                       style: const TextStyle(
@@ -154,7 +195,8 @@ class MainLayout extends StatelessWidget {
                       await AuthService.logout();
                       if (context.mounted) context.go('/');
                     },
-                    child: const Icon(Icons.logout, color: AppTheme.errorColor, size: 18),
+                    child: const Icon(Icons.logout,
+                        color: AppTheme.errorColor, size: 18),
                   ),
                 ],
               ),
@@ -177,12 +219,12 @@ class MainLayout extends StatelessWidget {
             ),
             const SizedBox(height: 8),
           ],
-
           const Padding(
             padding: EdgeInsets.all(24.0),
             child: Text(
               'v1.0.0\nData provided by deadlock-api.com',
-              style: TextStyle(color: Colors.white38, fontSize: 12, height: 1.5),
+              style:
+                  TextStyle(color: Colors.white38, fontSize: 12, height: 1.5),
             ),
           )
         ],
@@ -227,7 +269,8 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isSelected = currentPath == route || (route != '/' && currentPath.startsWith(route));
+    final bool isSelected =
+        currentPath == route || (route != '/' && currentPath.startsWith(route));
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -242,9 +285,13 @@ class _NavItem extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            color: isSelected ? AppTheme.primaryColor.withValues(alpha: 0.15) : Colors.transparent,
+            color: isSelected
+                ? AppTheme.primaryColor.withValues(alpha: 0.15)
+                : Colors.transparent,
             border: Border.all(
-              color: isSelected ? AppTheme.primaryColor.withValues(alpha: 0.3) : Colors.transparent,
+              color: isSelected
+                  ? AppTheme.primaryColor.withValues(alpha: 0.3)
+                  : Colors.transparent,
             ),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),

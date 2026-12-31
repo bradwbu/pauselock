@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:pauselock_app/src/theme/app_theme.dart';
 import 'package:pauselock_app/src/services/pauselock_client.dart';
 import 'package:pauselock_app/src/utils/formatters.dart';
+import 'package:pauselock_app/src/widgets/live_refresh_header.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -18,6 +19,8 @@ class _HomePageState extends State<HomePage> {
   List<dynamic> _metaHeroes = [];
   Map<String, dynamic>? _globalStats;
   bool _isLoading = true;
+  bool _isRefreshing = false;
+  DateTime? _refreshedAt;
   String? _error;
   final TextEditingController _searchController = TextEditingController();
 
@@ -33,25 +36,35 @@ class _HomePageState extends State<HomePage> {
     _loadData();
   }
 
-  Future<void> _loadData() async {
+  Future<void> _loadData({bool forceRefresh = false}) async {
+    if (_isRefreshing) return;
     setState(() {
-      _isLoading = true;
+      _isLoading = _metaHeroes.isEmpty;
+      _isRefreshing = forceRefresh;
       _error = null;
     });
     try {
+      final heroes = await PauselockClient.getAllHeroes(
+        filter: {'limit': 6},
+        forceRefresh: forceRefresh,
+      );
       final builds = await PauselockClient.getFeaturedBuilds(limit: 5);
-      final heroes = await PauselockClient.getAllHeroes(filter: {'limit': 6});
       final globalStats = await PauselockClient.getGlobalStats();
+      if (!mounted) return;
       setState(() {
         _featuredBuilds = builds ?? [];
-        _metaHeroes = heroes ?? [];
+        _metaHeroes = heroes.heroes;
         _globalStats = globalStats;
+        _refreshedAt = heroes.refreshedAt;
         _isLoading = false;
+        _isRefreshing = false;
       });
-    } catch (e) {
+    } catch (error) {
+      if (!mounted) return;
       setState(() {
-        _error = 'Failed to load data. Please try again.';
+        _error = '$error';
         _isLoading = false;
+        _isRefreshing = false;
       });
     }
   }
@@ -63,12 +76,19 @@ class _HomePageState extends State<HomePage> {
         decoration: BoxDecoration(gradient: AppTheme.backgroundGradient),
         child: SafeArea(
           child: RefreshIndicator(
-            onRefresh: _loadData,
+            onRefresh: () => _loadData(forceRefresh: true),
             child: _error != null && !_isLoading
                 ? _buildErrorState()
                 : CustomScrollView(
                     slivers: [
                       SliverToBoxAdapter(child: _buildHeroSection(context)),
+                      SliverToBoxAdapter(
+                        child: LiveRefreshHeader(
+                          refreshedAt: _refreshedAt,
+                          isRefreshing: _isRefreshing,
+                          onRefresh: () => _loadData(forceRefresh: true),
+                        ),
+                      ),
                       SliverToBoxAdapter(child: _buildStatsOverview(context)),
                       SliverToBoxAdapter(child: _buildFeaturedBuilds(context)),
                       SliverToBoxAdapter(child: _buildMetaHeroes(context)),
@@ -130,7 +150,8 @@ class _HomePageState extends State<HomePage> {
                     style: const TextStyle(color: AppTheme.textPrimary),
                     onSubmitted: (value) {
                       if (value.trim().isNotEmpty) {
-                        context.go('/search?q=${Uri.encodeComponent(value.trim())}');
+                        context.go(
+                            '/search?q=${Uri.encodeComponent(value.trim())}');
                       }
                     },
                   ),
@@ -207,7 +228,7 @@ class _HomePageState extends State<HomePage> {
               Expanded(
                   child: _buildStatCard(
                       'Analyzed Matches',
-                      formatCompactNumber(stats['matchesToday']),
+                      formatCompactNumber(stats['analyzedMatches']),
                       Icons.sports_esports)),
               const SizedBox(width: 12),
               Expanded(
@@ -313,7 +334,7 @@ class _HomePageState extends State<HomePage> {
                                     color: AppTheme.textSecondary)),
                             const Spacer(),
                             Text(
-                                '${formatCompactNumber(build['matchesPlayed'])} weekly',
+                                '${formatCompactNumber(build['upvotes'])} favorites',
                                 style: Theme.of(context).textTheme.bodySmall),
                           ],
                         ),
@@ -388,7 +409,7 @@ class _HomePageState extends State<HomePage> {
                                       style: Theme.of(context)
                                           .textTheme
                                           .titleSmall),
-                                  Text('${hero['winRate'] ?? 0}% WR',
+                                  Text('${hero['winRate'] == null ? 'N/A' : formatPercent(hero['winRate'])} WR',
                                       style: Theme.of(context)
                                           .textTheme
                                           .bodySmall
@@ -437,7 +458,7 @@ class _HomePageState extends State<HomePage> {
                 textAlign: TextAlign.center),
             const SizedBox(height: 24),
             ElevatedButton.icon(
-              onPressed: _loadData,
+              onPressed: () => _loadData(forceRefresh: true),
               icon: const Icon(Icons.refresh),
               label: const Text('Retry'),
             ),

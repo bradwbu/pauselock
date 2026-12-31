@@ -21,6 +21,18 @@ String formatCompactNumber(Object? value) {
 
 String formatPercent(Object? value) => '${asDouble(value).toStringAsFixed(1)}%';
 
+String formatTimeAgo(DateTime timestamp, {DateTime? now}) {
+  final difference = (now ?? DateTime.now()).difference(timestamp.toLocal());
+  if (difference.inSeconds < 60) return 'just now';
+  if (difference.inMinutes < 60) {
+    return '${difference.inMinutes} minute${difference.inMinutes == 1 ? '' : 's'} ago';
+  }
+  if (difference.inHours < 24) {
+    return '${difference.inHours} hour${difference.inHours == 1 ? '' : 's'} ago';
+  }
+  return '${difference.inDays} day${difference.inDays == 1 ? '' : 's'} ago';
+}
+
 String formatRank(Object? value) {
   final badge = asInt(value);
   if (badge <= 0) return 'Unranked';

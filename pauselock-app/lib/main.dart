@@ -34,7 +34,7 @@ void main() async {
   String apiUrl = 'http://localhost:8080/';
   if (kIsWeb) {
     final baseUri = Uri.base;
-    if (baseUri.host != 'localhost') {
+    if (baseUri.host != 'localhost' && baseUri.host != '127.0.0.1') {
       apiUrl = '${baseUri.origin}/api/';
     }
   }

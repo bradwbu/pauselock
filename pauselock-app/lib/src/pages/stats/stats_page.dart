@@ -323,11 +323,11 @@ class _StatsPageState extends State<StatsPage> {
 
     final data = results[0] as Map<String, dynamic>?;
     final matches = results[1] as List<dynamic>?;
-    final heroes = results[2] as List<dynamic>?;
+    final heroes = results[2] as HeroDataResponse?;
 
-    if (heroes != null && heroes.isNotEmpty && _heroMap.isEmpty) {
+    if (heroes != null && heroes.heroes.isNotEmpty && _heroMap.isEmpty) {
       _heroMap = {
-        for (final h in heroes)
+        for (final h in heroes.heroes)
           if (h is Map && h['id'] != null)
             asInt(h['id']): Map<String, dynamic>.from(h),
       };

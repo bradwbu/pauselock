@@ -17,13 +17,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   bool _isLoading = true;
   List<dynamic> _heroes = [];
   List<dynamic> _users = [];
-  Map<String, dynamic> _tierOverrides = {};
-  Map<int, String> _pendingTiers = {};
-  bool _hasUnsavedChanges = false;
-  bool _isSaving = false;
   String? _error;
   List<dynamic> _announcements = [];
-  Map<int, Map<String, dynamic>> _heroVoteStats = {};
 
   @override
   void initState() {
@@ -49,26 +44,11 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     try {
       final heroes = await PauselockClient.getAllHeroes();
       final users = await AuthService.getUsers();
-      final tierOverrides = await AuthService.getTierOverrides();
       final announcements = await AuthService.getAdminAnnouncements();
-      final voteStatsMap = <int, Map<String, dynamic>>{};
-      if (heroes != null) {
-        for (final hero in heroes) {
-          final heroId = hero['id'] ?? 0;
-          if (heroId > 0) {
-            final stats = await AuthService.getHeroVoteStats(heroId);
-            if (stats != null) voteStatsMap[heroId] = stats;
-          }
-        }
-      }
       setState(() {
-        _heroes = heroes ?? [];
+        _heroes = heroes.heroes;
         _users = users;
-        _tierOverrides = tierOverrides;
-        _pendingTiers = {};
-        _hasUnsavedChanges = false;
         _announcements = announcements;
-        _heroVoteStats = voteStatsMap;
         _isLoading = false;
       });
     } catch (e) {
@@ -76,90 +56,6 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
         _error = 'Failed to load data';
         _isLoading = false;
       });
-    }
-  }
-
-  String _getCurrentTier(dynamic hero) {
-    final heroId = hero['id'] ?? 0;
-    if (_pendingTiers.containsKey(heroId)) {
-      return _pendingTiers[heroId]!;
-    }
-    return _tierOverrides['$heroId']?['tier'] ?? hero['tier'] ?? 'C';
-  }
-
-  void _setPendingTier(int heroId, String tier) {
-    final originalTier =
-        _tierOverrides['$heroId']?['tier'] ?? _heroes.firstWhere(
-          (h) => h['id'] == heroId,
-          orElse: () => {'tier': 'C'},
-        )['tier'] ??
-        'C';
-    setState(() {
-      if (tier == originalTier) {
-        _pendingTiers.remove(heroId);
-      } else {
-        _pendingTiers[heroId] = tier;
-      }
-      _hasUnsavedChanges = _pendingTiers.isNotEmpty;
-    });
-  }
-
-  Future<void> _saveTiers() async {
-    if (_pendingTiers.isEmpty) return;
-    setState(() => _isSaving = true);
-    try {
-      final result = await AuthService.saveAllTiers(_pendingTiers);
-      if (result['success'] == true) {
-        setState(() {
-          for (final entry in _pendingTiers.entries) {
-            _tierOverrides['${entry.key}'] = {
-              'heroId': entry.key,
-              'tier': entry.value,
-            };
-          }
-          _pendingTiers = {};
-          _hasUnsavedChanges = false;
-          _isSaving = false;
-        });
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Tiers saved successfully'),
-              backgroundColor: Colors.green,
-            ),
-          );
-        }
-      } else {
-        setState(() => _isSaving = false);
-        if (result['auth_error'] == true && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Session expired. Please log in again.'),
-              backgroundColor: Colors.orange,
-            ),
-          );
-          Navigator.pushReplacementNamed(context, '/login');
-          return;
-        }
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Failed to save: ${result['error']}'),
-              backgroundColor: Colors.red,
-            ),
-          );
-        }
-      }
-    } catch (e) {
-      setState(() => _isSaving = false);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
     }
   }
 
@@ -193,7 +89,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   Widget _buildSidebar() {
     final sections = [
       {'key': 'dashboard', 'label': 'Dashboard', 'icon': Icons.dashboard},
-      {'key': 'tiers', 'label': 'Hero Tiers', 'icon': Icons.leaderboard},
+
       {'key': 'announcements', 'label': 'Announcements', 'icon': Icons.campaign},
       {'key': 'users', 'label': 'Users', 'icon': Icons.people},
       {'key': 'heroes', 'label': 'Heroes', 'icon': Icons.shield},
@@ -377,8 +273,6 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     switch (_selectedSection) {
       case 'dashboard':
         return _buildDashboardSection();
-      case 'tiers':
-        return _buildTierSection();
       case 'announcements':
         return _buildAnnouncementsSection();
       case 'users':
@@ -406,8 +300,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
               _buildDashboardCard('Registered Users', '${_users.length}',
                   Icons.people, AppTheme.accentColor),
               const SizedBox(width: 16),
-              _buildDashboardCard('Tier Overrides',
-                  '${_tierOverrides.length}',
+              _buildDashboardCard('Live Hero Tiers',
+                  '${_heroes.where((hero) => hero['tier'] != null).length}',
                   Icons.leaderboard,
                   AppTheme.successColor),
               const SizedBox(width: 16),
@@ -426,8 +320,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             spacing: 12,
             runSpacing: 12,
             children: [
-              _buildActionButton('Manage Tiers', () {
-                setState(() => _selectedSection = 'tiers');
+              _buildActionButton('View Live Hero Tiers', () {
+                setState(() => _selectedSection = 'heroes');
               }),
               _buildActionButton('Manage Users', () {
                 setState(() => _selectedSection = 'users');
@@ -474,218 +368,6 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       label: Text(label),
       style: ElevatedButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      ),
-    );
-  }
-
-  Widget _buildTierSection() {
-    return Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
-          decoration: BoxDecoration(
-            color: AppTheme.surfaceColor.withValues(alpha: 0.5),
-            border: Border(
-              bottom: BorderSide(
-                  color: AppTheme.textSecondary.withValues(alpha: 0.1)),
-            ),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Hero Tier Management',
-                        style: Theme.of(context).textTheme.headlineSmall),
-                    const SizedBox(height: 4),
-                    Text(
-                      _hasUnsavedChanges
-                          ? '${_pendingTiers.length} unsaved change(s)'
-                          : 'Set S+/S/A/B/C tiers for each hero',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: _hasUnsavedChanges
-                            ? AppTheme.accentColor
-                            : AppTheme.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (_hasUnsavedChanges) ...[
-                OutlinedButton(
-                  onPressed: _isSaving
-                      ? null
-                      : () {
-                          setState(() {
-                            _pendingTiers = {};
-                            _hasUnsavedChanges = false;
-                          });
-                        },
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppTheme.textSecondary,
-                    side: BorderSide(color: AppTheme.textSecondary.withValues(alpha: 0.3)),
-                  ),
-                  child: const Text('Discard'),
-                ),
-                const SizedBox(width: 12),
-              ],
-              ElevatedButton.icon(
-                onPressed: (_hasUnsavedChanges && !_isSaving) ? _saveTiers : null,
-                icon: _isSaving
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Icon(Icons.save, size: 18),
-                label: Text(_isSaving ? 'Saving...' : 'Save Tiers'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _hasUnsavedChanges
-                      ? AppTheme.primaryColor
-                      : AppTheme.surfaceColorLight,
-                  foregroundColor: _hasUnsavedChanges
-                      ? Colors.white
-                      : AppTheme.textSecondary,
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                ),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.all(24),
-            itemCount: _heroes.length,
-            itemBuilder: (context, index) => _buildHeroTierRow(_heroes[index]),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildHeroTierRow(dynamic hero) {
-    const tierOptions = ['S+', 'S', 'A', 'B', 'C'];
-    final heroId = hero['id'] ?? 0;
-    final heroName = hero['name'] ?? 'Unknown';
-    final currentTier = _getCurrentTier(hero);
-    final isChanged = _pendingTiers.containsKey(heroId);
-    final voteStats = _heroVoteStats[heroId];
-    final totalVotes = voteStats?['totalVotes'] ?? 0;
-    final tierCounts = voteStats?['tierCounts'] as Map<String, dynamic>? ?? {};
-    final blendedTier = voteStats?['blendedTier'] ?? currentTier;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: isChanged
-            ? AppTheme.accentColor.withValues(alpha: 0.05)
-            : AppTheme.surfaceColor.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(8),
-        border: isChanged
-            ? Border.all(color: AppTheme.accentColor.withValues(alpha: 0.3))
-            : null,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(6),
-              color: AppTheme.primaryColor.withValues(alpha: 0.1),
-            ),
-            child: (hero['iconUrl'] ?? '').toString().isNotEmpty
-                ? ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: Image.network(hero['iconUrl'],
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) =>
-                            const Icon(Icons.person, color: Colors.white54, size: 18)),
-                  )
-                : const Icon(Icons.person, color: Colors.white54, size: 18),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(heroName,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(fontSize: 13)),
-                    const SizedBox(width: 6),
-                    if (blendedTier != currentTier)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                        decoration: BoxDecoration(
-                          color: _tierChipColor(blendedTier.toString()).withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text('Blended: $blendedTier',
-                            style: TextStyle(fontSize: 9, color: _tierChipColor(blendedTier.toString()),
-                                fontWeight: FontWeight.w600)),
-                      ),
-                  ],
-                ),
-                Row(
-                  children: [
-                    Text(hero['heroType'] ?? '',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10)),
-                    if (totalVotes > 0) ...[
-                      const SizedBox(width: 8),
-                      const Icon(Icons.how_to_vote, size: 10, color: AppTheme.textSecondary),
-                      const SizedBox(width: 2),
-                      Text('$totalVotes vote${totalVotes == 1 ? '' : 's'}',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10, color: AppTheme.textSecondary)),
-                    ],
-                  ],
-                ),
-              ],
-            ),
-          ),
-          if (totalVotes > 0)
-            Container(
-              margin: const EdgeInsets.only(right: 8),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: tierOptions.map((tier) {
-                  final count = tierCounts[tier] ?? 0;
-                  if (count == 0) return const SizedBox.shrink();
-                  return Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 1),
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                    decoration: BoxDecoration(
-                      color: _tierChipColor(tier).withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                    child: Text('$tier:$count',
-                        style: TextStyle(fontSize: 8, color: _tierChipColor(tier), fontWeight: FontWeight.w600)),
-                  );
-                }).toList(),
-              ),
-            ),
-          ...tierOptions.map((tier) {
-            final isSelected = currentTier == tier;
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: ChoiceChip(
-                label: Text(tier,
-                    style: TextStyle(
-                        fontSize: 11,
-                        color: isSelected ? Colors.white : AppTheme.textSecondary)),
-                selected: isSelected,
-                selectedColor: _tierChipColor(tier),
-                backgroundColor: AppTheme.surfaceColorLight,
-                onSelected: (selected) {
-                  if (selected) {
-                    _setPendingTier(heroId, tier);
-                  }
-                },
-              ),
-            );
-          }),
-        ],
       ),
     );
   }
@@ -828,7 +510,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             children: _heroes.map((hero) {
               final heroName = hero['name'] ?? 'Unknown';
               final iconUrl = hero['iconUrl'] ?? '';
-              final tier = _tierOverrides['${hero['id']}']?['tier'] ?? hero['tier'] ?? 'C';
+              final tier = hero['tier'] ?? 'Unranked';
               final winRate = hero['winRate'] ?? 0;
               final heroType = hero['heroType'] ?? '';
 

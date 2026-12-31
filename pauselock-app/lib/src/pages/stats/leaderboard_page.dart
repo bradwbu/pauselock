@@ -27,9 +27,9 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
 
   Future<void> _loadHeroes() async {
     final heroes = await PauselockClient.getAllHeroes();
-    if (heroes != null && mounted) {
+    if (mounted) {
       final map = <int, Map<String, dynamic>>{};
-      for (final h in heroes) {
+      for (final h in heroes.heroes) {
         final id = h['id'] ?? h['heroId'];
         if (id != null) map[id as int] = Map<String, dynamic>.from(h);
       }
