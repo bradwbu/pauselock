@@ -29,7 +29,13 @@ Future<void> run(List<String> args) async {
           Platform.environment['PAUSELOCK_TRUST_PROXY'] == 'true',
     );
     await handler.auth.initialize();
-    server = await HttpServer.bind(InternetAddress.anyIPv4, port);
+    final bindAddress = Platform.environment['PAUSELOCK_BIND_ADDRESS'];
+    server = await HttpServer.bind(
+      bindAddress == null || bindAddress.isEmpty
+          ? InternetAddress.anyIPv4
+          : InternetAddress(bindAddress),
+      port,
+    );
     stdout.writeln('Pauselock API listening on http://localhost:$port');
 
     Future<void> shutdown(ProcessSignal signal) async {
