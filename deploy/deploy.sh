@@ -45,7 +45,9 @@ mkdir -p "$backup"
   flutter pub get
   flutter test
   flutter analyze --no-fatal-infos
-  flutter build web --release
+  # Flutter's service worker can retain a previous release's compiled assets.
+  # This deployment is an online web app, not an offline PWA.
+  flutter build web --release --pwa-strategy=none
 )
 cp -a pauselock-app/build/web "$backup/web"
 if [[ -d /var/www/pauselock/$environment ]]; then

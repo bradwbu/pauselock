@@ -129,7 +129,7 @@ server {
     location / { try_files $uri $uri/ /index.html; }
     location = /index.html { add_header Cache-Control "no-cache"; }
     location ~* \.(?:js|css|png|jpg|jpeg|gif|ico|svg|woff2?|ttf)$ {
-        expires 1h;
+        add_header Cache-Control "no-cache" always;
         try_files $uri =404;
     }
 }
@@ -154,7 +154,7 @@ server {
     location / { try_files $uri $uri/ /index.html; }
     location = /index.html { add_header Cache-Control "no-cache"; }
     location ~* \.(?:js|css|png|jpg|jpeg|gif|ico|svg|woff2?|ttf)$ {
-        expires 1h;
+        add_header Cache-Control "no-cache" always;
         try_files $uri =404;
     }
 }
