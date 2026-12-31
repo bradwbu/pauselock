@@ -1,10 +1,12 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:pauselock_app/src/theme/app_theme.dart';
 import 'package:pauselock_app/src/services/pauselock_client.dart';
+import 'package:pauselock_app/src/theme/app_theme.dart';
 import 'package:pauselock_app/src/widgets/live_refresh_header.dart';
-import 'package:shimmer/shimmer.dart';
 
+/// Live, data-derived hero rankings. This page deliberately has no editorial
+/// voting, invented trends, or counter data: every number comes from the API.
 class HeroesPage extends StatefulWidget {
   const HeroesPage({super.key});
 
@@ -13,16 +15,28 @@ class HeroesPage extends StatefulWidget {
 }
 
 class _HeroesPageState extends State<HeroesPage> {
-  String _selectedRole = 'All';
-  String _sortBy = 'tier';
-  final List<String> _roles = [
+  static const _tierOrder = ['S+', 'S', 'A', 'B', 'C'];
+  static const _tierLabels = {
+    'S+': 'Exceptional performance',
+    'S': 'Meta defining',
+    'A': 'Strong picks',
+    'B': 'Viable picks',
+    'C': 'Situational picks',
+  };
+  static const _roles = [
     'All',
     'Assassin',
     'Brawler',
     'Marksman',
     'Mystic',
   ];
-  List<dynamic> _heroes = [];
+
+  final _searchController = TextEditingController();
+  final Set<int> _expandedHeroes = {};
+  List<Map<String, dynamic>> _heroes = [];
+  String _selectedRole = 'All';
+  String _sortBy = 'tier';
+  bool _sortAscending = false;
   bool _isLoading = true;
   bool _isRefreshing = false;
   String? _error;
@@ -32,6 +46,12 @@ class _HeroesPageState extends State<HeroesPage> {
   void initState() {
     super.initState();
     _loadHeroes();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadHeroes({bool forceRefresh = false}) async {
@@ -46,7 +66,10 @@ class _HeroesPageState extends State<HeroesPage> {
           await PauselockClient.getAllHeroes(forceRefresh: forceRefresh);
       if (!mounted) return;
       setState(() {
-        _heroes = response.heroes;
+        _heroes = response.heroes
+            .whereType<Map>()
+            .map((hero) => Map<String, dynamic>.from(hero))
+            .toList();
         _lastRefreshedAt = response.refreshedAt;
         _isLoading = false;
         _isRefreshing = false;
@@ -61,126 +84,152 @@ class _HeroesPageState extends State<HeroesPage> {
     }
   }
 
-  List<dynamic> get _filteredHeroes {
-    var list = _heroes;
-    if (_selectedRole != 'All') {
-      list = list.where((h) {
-        final heroType =
-            (h['heroType'] ?? h['primaryAttribute'] ?? '').toString();
-        return heroType.toLowerCase() == _selectedRole.toLowerCase();
-      }).toList();
+  double _number(Map<String, dynamic> hero, String key) =>
+      (hero[key] as num?)?.toDouble() ?? -1;
+
+  String _tier(Map<String, dynamic> hero) => hero['tier']?.toString() ?? 'C';
+
+  List<Map<String, dynamic>> get _rankedHeroes {
+    final query = _searchController.text.trim().toLowerCase();
+    final result = _heroes.where((hero) {
+      final role = (hero['heroType'] ?? hero['primaryAttribute'] ?? '')
+          .toString()
+          .toLowerCase();
+      final roleMatches =
+          _selectedRole == 'All' || role == _selectedRole.toLowerCase();
+      final nameMatches = query.isEmpty ||
+          '${hero['name'] ?? ''}'.toLowerCase().contains(query) ||
+          '${hero['fullName'] ?? ''}'.toLowerCase().contains(query);
+      return roleMatches && nameMatches;
+    }).toList();
+
+    int compare(Map<String, dynamic> a, Map<String, dynamic> b) {
+      final comparison = switch (_sortBy) {
+        'name' => '${a['name'] ?? ''}'.compareTo('${b['name'] ?? ''}'),
+        'winRate' => _number(a, 'winRate').compareTo(_number(b, 'winRate')),
+        'pickRate' => _number(a, 'pickRate').compareTo(_number(b, 'pickRate')),
+        'banRate' => _number(a, 'banRate').compareTo(_number(b, 'banRate')),
+        'matches' =>
+          _number(a, 'matchesPlayed').compareTo(_number(b, 'matchesPlayed')),
+        _ =>
+          _tierOrder.indexOf(_tier(a)).compareTo(_tierOrder.indexOf(_tier(b))),
+      };
+      if (comparison != 0) return comparison;
+      final performance =
+          _number(b, 'winRate').compareTo(_number(a, 'winRate'));
+      return performance != 0
+          ? performance
+          : '${a['name'] ?? ''}'.compareTo('${b['name'] ?? ''}');
     }
-    switch (_sortBy) {
-      case 'winRate':
-        list.sort((a, b) => (b['winRate'] ?? 0).compareTo(a['winRate'] ?? 0));
-      case 'pickRate':
-        list.sort((a, b) => (b['pickRate'] ?? 0).compareTo(a['pickRate'] ?? 0));
-      case 'banRate':
-        list.sort((a, b) => (b['banRate'] ?? 0).compareTo(a['banRate'] ?? 0));
-      case 'name':
-        list.sort((a, b) => (a['name'] ?? '')
-            .toString()
-            .compareTo((b['name'] ?? '').toString()));
-      default:
-        list = _sortByTiers(list);
-    }
-    return list;
+
+    result.sort((a, b) => _sortAscending ? compare(b, a) : compare(a, b));
+    return result;
   }
 
-  List<dynamic> _sortByTiers(List<dynamic> list) {
-    const tierOrder = {'S+': 0, 'S': 1, 'A': 2, 'B': 3, 'C': 4};
-    list.sort((a, b) {
-      final aTier = tierOrder[a['tier'] ?? 'C'] ?? 4;
-      final bTier = tierOrder[b['tier'] ?? 'C'] ?? 4;
-      if (aTier != bTier) return aTier.compareTo(bTier);
-      return (b['winRate'] ?? 0).compareTo(a['winRate'] ?? 0);
+  List<Map<String, dynamic>> get _topHeroes {
+    final ranked = _heroes.toList()
+      ..sort((a, b) {
+        final tier = _tierOrder
+            .indexOf(_tier(a))
+            .compareTo(_tierOrder.indexOf(_tier(b)));
+        return tier != 0
+            ? tier
+            : _number(b, 'winRate').compareTo(_number(a, 'winRate'));
+      });
+    return ranked.take(3).toList();
+  }
+
+  void _sort(String column) {
+    setState(() {
+      if (_sortBy == column) {
+        _sortAscending = !_sortAscending;
+      } else {
+        _sortBy = column;
+        _sortAscending = column == 'name';
+      }
     });
-    return list;
   }
 
-  Map<String, List<dynamic>> get _tierGroups {
-    final groups = <String, List<dynamic>>{};
-    for (final hero in _filteredHeroes) {
-      final tier = hero['tier'] ?? 'Unranked';
-      groups.putIfAbsent(tier, () => []).add(hero);
-    }
-    return groups;
-  }
+  Color _tierColor(String tier) => switch (tier) {
+        'S+' => const Color(0xFFFFC857),
+        'S' => const Color(0xFF86DC63),
+        'A' => const Color(0xFFAC8DFF),
+        'B' => const Color(0xFF65A8F5),
+        _ => const Color(0xFF9AA5B5),
+      };
 
   @override
   Widget build(BuildContext context) {
+    final heroes = _rankedHeroes;
     return Scaffold(
-      backgroundColor: const Color(0xFF0D1117),
-      body: Container(
-        decoration: BoxDecoration(gradient: AppTheme.backgroundGradient),
+      backgroundColor: const Color(0xFF0B0D13),
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment(0.35, -0.85),
+            radius: 1.3,
+            colors: [Color(0xFF211B37), Color(0xFF0B0D13), Color(0xFF0B0D13)],
+          ),
+        ),
         child: SafeArea(
           child: CustomScrollView(
             slivers: [
-              SliverAppBar(
-                floating: true,
-                backgroundColor: Colors.transparent,
-                title: ShaderMask(
-                  shaderCallback: (bounds) =>
-                      AppTheme.primaryGradient.createShader(bounds),
-                  child: const Text('HEROES',
-                      style: TextStyle(
-                          color: Colors.white, fontWeight: FontWeight.bold)),
-                ),
-                actions: [
-                  IconButton(
-                    icon: const Icon(Icons.refresh),
-                    tooltip: 'Refresh live data',
-                    onPressed: _isRefreshing
-                        ? null
-                        : () => _loadHeroes(forceRefresh: true),
-                  ),
-                ],
-              ),
-              SliverToBoxAdapter(child: _buildFilterBar(context)),
+              SliverToBoxAdapter(child: _buildHeroHeader()),
               SliverToBoxAdapter(
-                child: LiveRefreshHeader(
-                  refreshedAt: _lastRefreshedAt,
-                  isRefreshing: _isRefreshing,
-                  onRefresh: () => _loadHeroes(forceRefresh: true),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: LiveRefreshHeader(
+                    refreshedAt: _lastRefreshedAt,
+                    isRefreshing: _isRefreshing,
+                    onRefresh: () => _loadHeroes(forceRefresh: true),
+                  ),
                 ),
               ),
+              SliverToBoxAdapter(child: _buildFilters()),
               if (_isLoading)
-                SliverPadding(
-                  padding: const EdgeInsets.all(16),
-                  sliver: SliverGrid(
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 6,
-                      childAspectRatio: 0.75,
-                      crossAxisSpacing: 8,
-                      mainAxisSpacing: 8,
+                const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.all(100),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        color: AppTheme.primaryColor,
+                      ),
                     ),
-                    delegate: SliverChildListDelegate(
-                        List.generate(12, (index) => _buildLoadingCard())),
                   ),
                 )
               else if (_error != null && _heroes.isEmpty)
                 SliverToBoxAdapter(child: _buildErrorState())
-              else if (_filteredHeroes.isEmpty)
-                SliverToBoxAdapter(child: _buildEmptyState())
               else ...[
                 if (_error != null)
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.fromLTRB(32, 12, 32, 0),
                       child: Text(
                         'Refresh failed: $_error. Showing the last successful live response.',
                         style: const TextStyle(color: AppTheme.warningColor),
                       ),
                     ),
                   ),
-                if (_sortBy == 'tier')
-                  ..._buildTierSections()
-                else
-                  SliverToBoxAdapter(
-                    child: _buildHeroWrap(_filteredHeroes),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(32, 20, 32, 12),
+                    child: Text(
+                      '${heroes.length} heroes · Click a row for wins, losses, tier score, and ban rate. '
+                      'Tiers use a 1,000-match, 50% prior to reduce small-sample extremes.',
+                      style: const TextStyle(
+                        color: AppTheme.textSecondary,
+                        fontSize: 13,
+                        height: 1.5,
+                      ),
+                    ),
                   ),
+                ),
+                if (heroes.isEmpty)
+                  SliverToBoxAdapter(child: _buildEmptyState())
+                else
+                  SliverToBoxAdapter(child: _buildRankings(heroes)),
               ],
+              const SliverToBoxAdapter(child: SizedBox(height: 48)),
             ],
           ),
         ),
@@ -188,303 +237,765 @@ class _HeroesPageState extends State<HeroesPage> {
     );
   }
 
-  List<Widget> _buildTierSections() {
-    final tiers = ['S+', 'S', 'A', 'B', 'C'];
-    final groups = _tierGroups;
-    final sections = <Widget>[];
-    for (final tier in tiers) {
-      final heroes = groups[tier];
-      if (heroes == null || heroes.isEmpty) continue;
-      sections.add(SliverToBoxAdapter(
-        child: _buildTierHeader(tier, heroes.length),
-      ));
-      sections.add(SliverToBoxAdapter(
-        child: _buildHeroWrap(heroes),
-      ));
-      sections.add(const SliverToBoxAdapter(child: SizedBox(height: 4)));
-    }
-    return sections;
+  Widget _buildHeroHeader() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 36, 32, 10),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 800;
+          final title = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'HERO ANALYTICS  /  LIVE DATA',
+                style: TextStyle(
+                  color: AppTheme.primaryColor,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.8,
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'HERO\nTIER LIST',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 48,
+                  height: 0.98,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -1.6,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'Every hero, ranked by real match outcomes.\nNo votes. No editorial picks. Just the data.',
+                style: TextStyle(
+                  color: AppTheme.textSecondary.withValues(alpha: 0.95),
+                  fontSize: 15,
+                  height: 1.55,
+                ),
+              ),
+              const SizedBox(height: 18),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                decoration: BoxDecoration(
+                  color: AppTheme.highlightColor.withValues(alpha: 0.08),
+                  border: Border.all(
+                    color: AppTheme.highlightColor.withValues(alpha: 0.3),
+                  ),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  '${_heroes.length} LIVE HERO PROFILES',
+                  style: const TextStyle(
+                    color: AppTheme.highlightColor,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+              ),
+            ],
+          );
+          if (compact) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                title,
+                const SizedBox(height: 24),
+                _buildTopThree(height: 190),
+              ],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(child: title),
+              const SizedBox(width: 32),
+              Expanded(child: _buildTopThree(height: 265)),
+            ],
+          );
+        },
+      ),
+    );
   }
 
-  Widget _buildTierHeader(String tier, int count) {
-    final tierColors = {
-      'S+': [const Color(0xFFFF4466), const Color(0xFFFF6B8A)],
-      'S': [const Color(0xFFFF9900), const Color(0xFFFFBB33)],
-      'A': [const Color(0xFF6B5CE7), const Color(0xFF8B7BF7)],
-      'B': [const Color(0xFF3B82F6), const Color(0xFF60A5FA)],
-      'C': [const Color(0xFF6B7280), const Color(0xFF9CA3AF)],
-    };
-    final descriptions = {
-      'S+': 'Overpowered',
-      'S': 'Meta Defining',
-      'A': 'Strong Picks',
-      'B': 'Viable',
-      'C': 'Situational',
-    };
-    final colors = tierColors[tier] ?? [Colors.grey, Colors.grey];
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(12, 0, 12, 0),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(colors: colors),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+  Widget _buildTopThree({required double height}) {
+    if (_heroes.isEmpty) return SizedBox(height: height);
+    return SizedBox(
+      height: height,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (var i = 0; i < _topHeroes.length; i++)
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(top: i == 0 ? 0 : 32),
+                child: _buildPodiumCard(_topHeroes[i], i + 1),
+              ),
+            ),
+        ],
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      child: Text(
-        '$tier Tier - ${descriptions[tier] ?? ''}',
-        style: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.bold,
-          fontSize: 13,
+    );
+  }
+
+  Widget _buildPodiumCard(Map<String, dynamic> hero, int rank) {
+    final tier = _tier(hero);
+    final color = _tierColor(tier);
+    final image =
+        '${hero['bannerPortraitUrl'] ?? hero['backgroundUrl'] ?? hero['iconUrl'] ?? ''}';
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: InkWell(
+        onTap: () => context.go('/heroes/${hero['id']}'),
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          height: double.infinity,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: AppTheme.surfaceColor,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: color.withValues(alpha: 0.4)),
+            boxShadow: [
+              BoxShadow(color: color.withValues(alpha: 0.12), blurRadius: 30),
+            ],
+          ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (image.isNotEmpty)
+                CachedNetworkImage(
+                  imageUrl: image,
+                  fit: BoxFit.cover,
+                  alignment: Alignment.topCenter,
+                  errorWidget: (_, __, ___) => const SizedBox.shrink(),
+                ),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      Color(0xD910111B),
+                      Color(0xFF10111B)
+                    ],
+                    stops: [0.3, 0.7, 1],
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 8,
+                left: 0,
+                right: 0,
+                child: CircleAvatar(
+                  radius: 15,
+                  backgroundColor: const Color(0xFF12141E),
+                  child: Text(
+                    '$rank',
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w800, fontSize: 14),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 10,
+                right: 8,
+                bottom: 12,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${hero['name']}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        _tierBadge(tier, size: 20),
+                        const SizedBox(width: 6),
+                        Text(
+                          _percent(hero['winRate']),
+                          style: TextStyle(
+                            color: color,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildHeroWrap(List<dynamic> heroes) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(12, 0, 12, 0),
-      decoration: const BoxDecoration(
-        color: Color(0xFF161B22),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(8)),
-      ),
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-      child: Wrap(
-        spacing: 12,
-        runSpacing: 14,
-        children: heroes.map((hero) => _buildHeroCard(context, hero)).toList(),
+  Widget _buildFilters() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 14, 32, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 320,
+            child: TextField(
+              controller: _searchController,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                hintText: 'Search a hero',
+                prefixIcon: Icon(Icons.search, size: 20),
+                isDense: true,
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final role in _roles)
+                ChoiceChip(
+                  label: Text(role == 'All'
+                      ? 'All roles'
+                      : role == 'Marksman'
+                          ? 'Marksmen'
+                          : '${role}s'),
+                  selected: _selectedRole == role,
+                  onSelected: (_) => setState(() => _selectedRole = role),
+                  selectedColor: AppTheme.secondaryColor.withValues(alpha: 0.3),
+                  backgroundColor: AppTheme.surfaceColor,
+                  side: BorderSide(
+                    color: _selectedRole == role
+                        ? const Color(0xFFAC8DFF)
+                        : AppTheme.borderColor,
+                  ),
+                  labelStyle: TextStyle(
+                    color: _selectedRole == role
+                        ? Colors.white
+                        : AppTheme.textSecondary,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12,
+                  ),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildFilterBar(BuildContext context) {
+  Widget _buildRankings(List<Map<String, dynamic>> heroes) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 700) return _buildMobileList(heroes);
+          return Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: const Color(0xFF12151D),
+              border: Border.all(color: const Color(0xFF282C39)),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              children: [
+                _buildTableHeader(),
+                if (_sortBy != 'tier')
+                  for (var i = 0; i < heroes.length; i++)
+                    _buildHeroRow(heroes[i], i + 1)
+                else
+                  for (final tier in _tierOrder) ...[
+                    if (heroes.any((hero) => _tier(hero) == tier))
+                      _buildTierBand(
+                        tier,
+                        heroes.where((hero) => _tier(hero) == tier).length,
+                      ),
+                    for (final hero
+                        in heroes.where((hero) => _tier(hero) == tier))
+                      _buildHeroRow(hero, heroes.indexOf(hero) + 1),
+                  ],
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildTableHeader() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-      child: Column(
+      height: 46,
+      color: const Color(0xFF191C26),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
         children: [
-          SizedBox(
-            height: 36,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              itemCount: _roles.length,
-              itemBuilder: (context, index) {
-                final role = _roles[index];
-                final isSelected = role == _selectedRole;
-                return GestureDetector(
-                  onTap: () => setState(() => _selectedRole = role),
-                  child: Container(
-                    margin: const EdgeInsets.only(right: 6),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    decoration: BoxDecoration(
-                      gradient: isSelected ? AppTheme.primaryGradient : null,
-                      color: isSelected ? null : AppTheme.surfaceColorLight,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Center(
-                      child: Text(role,
-                          style: TextStyle(
-                            color: isSelected
-                                ? Colors.white
-                                : AppTheme.textSecondary,
-                            fontWeight: isSelected
-                                ? FontWeight.bold
-                                : FontWeight.normal,
-                            fontSize: 12,
-                          )),
-                    ),
-                  ),
-                );
-              },
+          _headerCell('#', 'tier', 46),
+          _headerCell('Hero', 'name', 190, flex: true),
+          _headerCell('Win rate', 'winRate', 155),
+          _headerCell('Pick rate', 'pickRate', 90),
+          _headerCell('Matches', 'matches', 100),
+          const SizedBox(
+            width: 36,
+            child: Icon(Icons.expand_more, color: AppTheme.textMuted, size: 18),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _headerCell(String label, String column, double width,
+      {bool flex = false}) {
+    final selected = _sortBy == column;
+    final content = InkWell(
+      onTap: () => _sort(column),
+      child: SizedBox(
+        height: 46,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                label,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: selected ? Colors.white : AppTheme.textSecondary,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+            if (selected)
+              Icon(
+                _sortAscending ? Icons.arrow_upward : Icons.arrow_downward,
+                size: 12,
+                color: AppTheme.primaryColor,
+              ),
+          ],
+        ),
+      ),
+    );
+    return flex
+        ? Expanded(child: content)
+        : SizedBox(width: width, child: content);
+  }
+
+  Widget _buildTierBand(String tier, int count) {
+    final color = _tierColor(tier);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            color.withValues(alpha: 0.17),
+            color.withValues(alpha: 0.015)
+          ],
+        ),
+        border: Border(
+          top: BorderSide(color: color.withValues(alpha: 0.4)),
+          bottom: const BorderSide(color: Color(0xFF282C39)),
+        ),
+      ),
+      child: Row(
+        children: [
+          _tierBadge(tier, size: 30),
+          const SizedBox(width: 12),
+          Text(
+            '$tier TIER',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.4,
             ),
           ),
-          const SizedBox(height: 4),
-          SizedBox(
-            height: 30,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
+          const SizedBox(width: 12),
+          Text(
+            '$count heroes · ${_tierLabels[tier]}',
+            style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeroRow(Map<String, dynamic> hero, int rank) {
+    final tier = _tier(hero);
+    final color = _tierColor(tier);
+    final expanded = _expandedHeroes.contains(hero['id']);
+    return Column(
+      children: [
+        InkWell(
+          key: ValueKey('hero-analytics-row-${hero['id']}'),
+          onTap: () => setState(() {
+            expanded
+                ? _expandedHeroes.remove(hero['id'])
+                : _expandedHeroes.add(hero['id'] as int);
+          }),
+          onDoubleTap: () => context.go('/heroes/${hero['id']}'),
+          child: Container(
+            height: 70,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(
+              color: expanded ? color.withValues(alpha: 0.06) : null,
+              border: Border(
+                left: BorderSide(color: color.withValues(alpha: 0.7), width: 2),
+                bottom: const BorderSide(color: Color(0xFF242834)),
+              ),
+            ),
+            child: Row(
               children: [
-                _buildSortChip('Tier', 'tier'),
-                _buildSortChip('Win Rate', 'winRate'),
-                _buildSortChip('Pick Rate', 'pickRate'),
-                _buildSortChip('Ban Rate', 'banRate'),
-                _buildSortChip('Name', 'name'),
+                SizedBox(
+                  width: 46,
+                  child: Text(
+                    '$rank',
+                    style: const TextStyle(
+                        color: AppTheme.textMuted, fontSize: 13),
+                  ),
+                ),
+                Expanded(
+                  flex: 190,
+                  child: Row(
+                    children: [
+                      _heroAvatar(hero, size: 42),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          '${hero['name']}',
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(width: 155, child: _winRateMeter(hero)),
+                SizedBox(
+                  width: 90,
+                  child: Text(
+                    _percent(hero['pickRate']),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w600, fontSize: 13),
+                  ),
+                ),
+                SizedBox(
+                  width: 100,
+                  child: Text(
+                    _compactNumber(hero['matchesPlayed']),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w600, fontSize: 13),
+                  ),
+                ),
+                SizedBox(
+                  width: 36,
+                  child: Icon(
+                    expanded ? Icons.expand_less : Icons.expand_more,
+                    color: AppTheme.textMuted,
+                    size: 18,
+                  ),
+                ),
               ],
             ),
           ),
+        ),
+        if (expanded) _buildDetails(hero),
+      ],
+    );
+  }
+
+  Widget _winRateMeter(Map<String, dynamic> hero) {
+    final rate = _number(hero, 'winRate');
+    if (rate < 0) return const Text('—');
+    final position = ((rate - 35) / 30).clamp(0.0, 1.0);
+    return Row(
+      children: [
+        SizedBox(
+          width: 52,
+          child: Text(
+            _percent(rate),
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+          ),
+        ),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) => SizedBox(
+              height: 20,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Container(height: 2, color: AppTheme.borderColor),
+                  Positioned(
+                    left: constraints.maxWidth / 2,
+                    child: Container(
+                        width: 1, height: 9, color: AppTheme.textMuted),
+                  ),
+                  Positioned(
+                    left: (constraints.maxWidth - 8) * position,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: rate >= 50
+                            ? AppTheme.highlightColor
+                            : const Color(0xFFFF7085),
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: (rate >= 50
+                                    ? AppTheme.highlightColor
+                                    : const Color(0xFFFF7085))
+                                .withValues(alpha: 0.5),
+                            blurRadius: 6,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDetails(Map<String, dynamic> hero) {
+    final tier = _tier(hero);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(74, 18, 24, 20),
+      color: const Color(0xFF171A24),
+      child: Wrap(
+        spacing: 36,
+        runSpacing: 18,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          _detailValue(
+              'WINS', '${hero['wins'] ?? '—'}', AppTheme.highlightColor),
+          _detailValue(
+              'LOSSES', '${hero['losses'] ?? '—'}', const Color(0xFFFF7085)),
+          _detailValue(
+              'TIER SCORE',
+              hero['tierScore'] == null ? '—' : _percent(hero['tierScore']),
+              _tierColor(tier)),
+          _detailValue(
+              'BAN RATE', _percent(hero['banRate']), AppTheme.textPrimary),
+          _detailValue(
+              'ROLE',
+              '${hero['heroType'] ?? hero['primaryAttribute'] ?? '—'}',
+              AppTheme.textPrimary),
+          TextButton.icon(
+            onPressed: () => context.go('/heroes/${hero['id']}'),
+            icon: const Icon(Icons.arrow_outward, size: 16),
+            label: const Text('Hero details'),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildSortChip(String label, String value) {
-    final isSelected = _sortBy == value;
-    return GestureDetector(
-      onTap: () => setState(() => _sortBy = value),
-      child: Container(
-        margin: const EdgeInsets.only(right: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppTheme.accentColor.withValues(alpha: 0.2)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected
-                ? AppTheme.accentColor
-                : AppTheme.textSecondary.withValues(alpha: 0.3),
-            width: 1,
+  Widget _detailValue(String label, String value, Color color) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label,
+            style: const TextStyle(
+                color: AppTheme.textMuted, fontSize: 10, letterSpacing: 1)),
+        const SizedBox(height: 4),
+        Text(value,
+            style: TextStyle(
+                color: color, fontSize: 16, fontWeight: FontWeight.w700)),
+      ],
+    );
+  }
+
+  Widget _buildMobileList(List<Map<String, dynamic>> heroes) {
+    return Column(
+      children: [
+        for (var i = 0; i < heroes.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Material(
+              color: AppTheme.surfaceColor,
+              borderRadius: BorderRadius.circular(10),
+              child: InkWell(
+                key: ValueKey('hero-mobile-card-${heroes[i]['id']}'),
+                onTap: () => context.go('/heroes/${heroes[i]['id']}'),
+                borderRadius: BorderRadius.circular(10),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          SizedBox(
+                            width: 24,
+                            child: Text(
+                              '${i + 1}',
+                              style: const TextStyle(color: AppTheme.textMuted),
+                            ),
+                          ),
+                          _heroAvatar(heroes[i], size: 44),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              '${heroes[i]['name']}',
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.w700, fontSize: 16),
+                            ),
+                          ),
+                          _tierBadge(_tier(heroes[i]), size: 28),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          _detailValue(
+                              'WIN RATE',
+                              _percent(heroes[i]['winRate']),
+                              AppTheme.highlightColor),
+                          _detailValue(
+                              'PICK RATE',
+                              _percent(heroes[i]['pickRate']),
+                              AppTheme.textPrimary),
+                          _detailValue(
+                              'MATCHES',
+                              _compactNumber(heroes[i]['matchesPlayed']),
+                              AppTheme.textPrimary),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
-        ),
-        child: Center(
-          child: Text(label,
-              style: TextStyle(
-                color:
-                    isSelected ? AppTheme.accentColor : AppTheme.textSecondary,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                fontSize: 11,
-              )),
+      ],
+    );
+  }
+
+  Widget _heroAvatar(Map<String, dynamic> hero, {required double size}) {
+    final tier = _tier(hero);
+    final image = '${hero['iconUrl'] ?? hero['bannerPortraitUrl'] ?? ''}';
+    return SizedBox(
+      width: size + 6,
+      height: size + 6,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(size / 2),
+            child: image.isEmpty
+                ? Container(color: AppTheme.surfaceColorMedium)
+                : CachedNetworkImage(
+                    imageUrl: image,
+                    width: size,
+                    height: size,
+                    fit: BoxFit.cover,
+                    errorWidget: (_, __, ___) => Container(
+                      color: AppTheme.surfaceColorMedium,
+                      child: const Icon(Icons.person, size: 22),
+                    ),
+                  ),
+          ),
+          Positioned(right: -2, bottom: -2, child: _tierBadge(tier, size: 17)),
+        ],
+      ),
+    );
+  }
+
+  Widget _tierBadge(String tier, {required double size}) {
+    final color = _tierColor(tier);
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(color: Colors.black.withValues(alpha: 0.4)),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Text(
+            tier,
+            style: TextStyle(
+              color: const Color(0xFF101510),
+              fontWeight: FontWeight.w900,
+              fontSize: size * 0.55,
+            ),
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildLoadingCard() {
-    return Shimmer.fromColors(
-      baseColor: AppTheme.surfaceColorLight,
-      highlightColor: AppTheme.surfaceColor,
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppTheme.surfaceColorLight,
-          borderRadius: BorderRadius.circular(8),
-        ),
-      ),
-    );
+  String _percent(dynamic value) =>
+      value is num ? '${value.toStringAsFixed(1)}%' : '—';
+
+  String _compactNumber(dynamic value) {
+    if (value is! num) return '—';
+    if (value >= 1000000) return '${(value / 1000000).toStringAsFixed(1)}M';
+    if (value >= 1000) return '${(value / 1000).toStringAsFixed(1)}K';
+    return '$value';
   }
 
   Widget _buildErrorState() {
-    return Container(
+    return Padding(
       padding: const EdgeInsets.all(48),
-      child: Column(
-        children: [
-          const Icon(Icons.error_outline, color: AppTheme.errorColor, size: 48),
-          const SizedBox(height: 16),
-          Text('Failed to load heroes',
-              style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          Text(_error ?? 'Something went wrong',
-              style: Theme.of(context).textTheme.bodySmall,
-              textAlign: TextAlign.center),
-          const SizedBox(height: 24),
-          ElevatedButton.icon(
-            onPressed: () => _loadHeroes(forceRefresh: true),
-            icon: const Icon(Icons.refresh),
-            label: const Text('Retry'),
-          ),
-        ],
+      child: Center(
+        child: Column(
+          children: [
+            const Icon(Icons.cloud_off, color: AppTheme.errorColor, size: 48),
+            const SizedBox(height: 16),
+            const Text('Live hero data is unavailable',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 10),
+            Text(_error ?? '',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: AppTheme.textSecondary)),
+            const SizedBox(height: 18),
+            ElevatedButton.icon(
+              onPressed: () => _loadHeroes(forceRefresh: true),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Try live refresh'),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildEmptyState() {
-    return Container(
+    return Padding(
       padding: const EdgeInsets.all(48),
-      child: Column(
-        children: [
-          const Icon(Icons.shield_outlined,
-              color: AppTheme.textSecondary, size: 48),
-          const SizedBox(height: 16),
-          Text('No heroes found',
-              style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          Text(
-            _selectedRole == 'All'
-                ? 'No hero data available.'
-                : 'No heroes match the "$_selectedRole" filter.',
-            style: Theme.of(context).textTheme.bodySmall,
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Color _complexityColor(String tier) {
-    switch (tier) {
-      case 'S+':
-        return const Color(0xFF00E676);
-      case 'S':
-        return const Color(0xFF00E676);
-      case 'A':
-        return const Color(0xFF00E676);
-      case 'B':
-        return const Color(0xFF00E676);
-      case 'C':
-        return const Color(0xFFFF5252);
-      default:
-        return AppTheme.textSecondary;
-    }
-  }
-
-  Widget _buildHeroCard(BuildContext context, dynamic hero) {
-    final name = hero['name'] ?? 'Unknown';
-    final heroId = hero['id'] ?? 0;
-    final iconUrl = hero['iconUrl'] ?? '';
-    return GestureDetector(
-      onTap: () => context.go('/heroes/$heroId'),
-      child: SizedBox(
-        width: 80,
+      child: Center(
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           children: [
-            Stack(
-              children: [
-                Container(
-                  width: 80,
-                  height: 80,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF21262D),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: iconUrl.isNotEmpty
-                        ? Image.network(
-                            iconUrl,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const Icon(
-                                Icons.person,
-                                color: Colors.white54,
-                                size: 40),
-                          )
-                        : const Icon(Icons.person,
-                            color: Colors.white54, size: 40),
-                  ),
-                ),
-                Positioned(
-                  top: 4,
-                  right: 4,
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: _complexityColor(hero['tier'] ?? 'Unranked'),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              name,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 11,
-              ),
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            const Text('No heroes match these filters.'),
+            TextButton(
+              onPressed: () => setState(() {
+                _selectedRole = 'All';
+                _searchController.clear();
+              }),
+              child: const Text('Clear filters'),
             ),
           ],
         ),
