@@ -12,18 +12,23 @@ import 'package:pauselock_server/src/generated/protocol.dart';
 import 'package:pauselock_server/src/services/deadlock_api_service.dart';
 import 'package:pauselock_server/src/services/auth_service.dart';
 import 'package:pauselock_server/src/services/auth_store.dart';
+import 'package:pauselock_server/src/services/curated_build_service.dart';
 
 const _maxBodyBytes = 64 * 1024;
+const _maxCuratedDocumentBytes = 2 * 1024 * 1024;
 
 Future<void> run(List<String> args) async {
   final store = AuthStore();
   await store.acquireProcessLock();
+  final curatedBuilds = CuratedBuildService(store);
+  await curatedBuilds.initialize();
   HttpServer? server;
   try {
     final port = int.tryParse(Platform.environment['PORT'] ?? '') ?? 8080;
     final handler = ApiHandler(
       DeadlockApiService(),
       AuthService(store, environment: Platform.environment),
+      curatedBuilds,
       cors: CorsPolicy.fromEnvironment(Platform.environment),
       trustProxyHeaders:
           Platform.environment['PAUSELOCK_TRUST_PROXY'] == 'true',
@@ -69,7 +74,8 @@ DateTime? _latestFetchTime(Iterable<DateTime?> times) {
 class ApiHandler {
   ApiHandler(
     this.deadlockApi,
-    this.auth, {
+    this.auth,
+    this.curatedBuilds, {
     CorsPolicy? cors,
     RequestRateLimiter? rateLimiter,
     this.trustProxyHeaders = false,
@@ -82,6 +88,7 @@ class ApiHandler {
 
   final DeadlockApiService deadlockApi;
   final AuthService auth;
+  final CuratedBuildService curatedBuilds;
   final CorsPolicy cors;
   final RequestRateLimiter _rateLimiter;
   final bool trustProxyHeaders;
@@ -98,6 +105,7 @@ class ApiHandler {
     '/admin/announcements/create',
     '/admin/announcements/update',
     '/admin/announcements/delete',
+    '/admin/curated-builds',
   };
 
   Future<void> handle(HttpRequest request) async {
@@ -386,6 +394,38 @@ class ApiHandler {
           result = await deadlockApi.getHeroById(heroId);
           break;
 
+        case '/curated-builds':
+          result = curatedBuilds.publicDocument();
+          break;
+
+        case String p when RegExp(r'^/curated-builds/\d+$').hasMatch(p):
+          result = curatedBuilds.findByHeroId(
+            int.parse(p.split('/').last),
+          );
+          if (result == null) {
+            throw const ApiException(
+                HttpStatus.notFound, 'Curated build not found');
+          }
+          try {
+            result = await deadlockApi.enrichCuratedBuild(result);
+          } catch (_) {
+            result['dataSource'] = 'curated';
+            result['itemMetadataUnavailable'] = true;
+          }
+          break;
+
+        case '/admin/curated-builds':
+          _requireAdmin(currentUser);
+          if (request.method == 'POST') {
+            result = await curatedBuilds.replaceDocument(
+              parsedBody['document'],
+              actorId: currentUser!.id,
+            );
+          } else {
+            result = curatedBuilds.getDocument();
+          }
+          break;
+
         case '/build/all':
           result = await deadlockApi.getBuilds(
             heroId: query.containsKey('heroId')
@@ -640,7 +680,10 @@ Future<Map<String, dynamic>> _readBody(HttpRequest request) async {
   if (request.method == 'GET' || request.method == 'HEAD') {
     return <String, dynamic>{};
   }
-  if (request.headers.contentLength > _maxBodyBytes) {
+  final maxBytes = request.uri.path == '/admin/curated-builds'
+      ? _maxCuratedDocumentBytes
+      : _maxBodyBytes;
+  if (request.headers.contentLength > maxBytes) {
     request.response.statusCode = HttpStatus.requestEntityTooLarge;
     await request.drain<void>();
     throw const ApiException(
@@ -651,7 +694,7 @@ Future<Map<String, dynamic>> _readBody(HttpRequest request) async {
   final builder = BytesBuilder(copy: false);
   await for (final chunk in request.timeout(const Duration(seconds: 15))) {
     builder.add(chunk);
-    if (builder.length > _maxBodyBytes) {
+    if (builder.length > maxBytes) {
       request.response.statusCode = HttpStatus.requestEntityTooLarge;
       await request.drain<void>();
       throw const ApiException(

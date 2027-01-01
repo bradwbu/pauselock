@@ -583,15 +583,15 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                     '${(_steamPlayerData!['winRate'] ?? 0).toStringAsFixed(1)}% win rate',
                     Colors.green),
                 const SizedBox(width: 8),
-                _buildStatChip(
-                    formatRank(_steamPlayerData!['rank'] ?? 0),
+                _buildStatChip(formatRank(_steamPlayerData!['rank'] ?? 0),
                     AppTheme.primaryColor),
               ],
             ),
           ] else ...[
             Row(
               children: [
-                const Icon(Icons.sports_esports, color: AppTheme.primaryColor, size: 24),
+                const Icon(Icons.sports_esports,
+                    color: AppTheme.primaryColor, size: 24),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -670,7 +670,8 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
         children: [
           Row(
             children: [
-              const Icon(Icons.sports_esports, color: AppTheme.primaryColor, size: 20),
+              const Icon(Icons.sports_esports,
+                  color: AppTheme.primaryColor, size: 20),
               const SizedBox(width: 8),
               Text('Link Steam Account',
                   style: Theme.of(context).textTheme.titleSmall),
@@ -718,8 +719,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                   final player = _steamSearchResults[index];
                   return ListTile(
                     dense: true,
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 8),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                     leading: CircleAvatar(
                       radius: 16,
                       backgroundColor:
@@ -729,8 +729,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                     ),
                     title: Text(player['playerName'] ?? 'Unknown',
                         style: const TextStyle(fontSize: 13)),
-                    subtitle: Text(
-                        'ID: ${player['accountId']}',
+                    subtitle: Text('ID: ${player['accountId']}',
                         style: const TextStyle(fontSize: 11)),
                     trailing: const Icon(Icons.link, size: 16),
                     onTap: () => _linkSteam(player['accountId']),
@@ -752,7 +751,8 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(label,
-          style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w600)),
+          style: TextStyle(
+              color: color, fontSize: 11, fontWeight: FontWeight.w600)),
     );
   }
 

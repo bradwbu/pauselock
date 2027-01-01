@@ -58,7 +58,8 @@ class _LorePageState extends State<LorePage> {
         return heroType.toLowerCase() == _selectedRole.toLowerCase();
       }).toList();
     }
-    list.sort((a, b) => (a['name'] ?? '').toString().compareTo((b['name'] ?? '').toString()));
+    list.sort((a, b) =>
+        (a['name'] ?? '').toString().compareTo((b['name'] ?? '').toString()));
     return list;
   }
 
@@ -79,8 +80,7 @@ class _LorePageState extends State<LorePage> {
                       AppTheme.primaryGradient.createShader(bounds),
                   child: const Text('HERO LORE',
                       style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold)),
+                          color: Colors.white, fontWeight: FontWeight.bold)),
                 ),
               ),
               SliverToBoxAdapter(child: _buildRoleTabs(context)),
@@ -110,7 +110,8 @@ class _LorePageState extends State<LorePage> {
                               color: AppTheme.accentColor, size: 48),
                           const SizedBox(height: 16),
                           Text(_error!,
-                              style: const TextStyle(color: AppTheme.textSecondary)),
+                              style: const TextStyle(
+                                  color: AppTheme.textSecondary)),
                           const SizedBox(height: 16),
                           ElevatedButton(
                             onPressed: _loadHeroes,
@@ -125,14 +126,16 @@ class _LorePageState extends State<LorePage> {
                 SliverPadding(
                   padding: const EdgeInsets.all(16),
                   sliver: SliverGrid(
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 4,
                       mainAxisSpacing: 12,
                       crossAxisSpacing: 12,
                       childAspectRatio: 0.72,
                     ),
                     delegate: SliverChildBuilderDelegate(
-                      (context, index) => _buildLoreCard(context, _filteredHeroes[index]),
+                      (context, index) =>
+                          _buildLoreCard(context, _filteredHeroes[index]),
                       childCount: _filteredHeroes.length,
                     ),
                   ),
@@ -210,7 +213,8 @@ class _LorePageState extends State<LorePage> {
                       errorBuilder: (_, __, ___) => Container(
                         color: AppTheme.surfaceColorLight,
                         child: const Center(
-                          child: Icon(Icons.person, color: Colors.white24, size: 48),
+                          child: Icon(Icons.person,
+                              color: Colors.white24, size: 48),
                         ),
                       ),
                     )
@@ -218,7 +222,8 @@ class _LorePageState extends State<LorePage> {
                     Container(
                       color: AppTheme.surfaceColorLight,
                       child: const Center(
-                        child: Icon(Icons.person, color: Colors.white24, size: 48),
+                        child:
+                            Icon(Icons.person, color: Colors.white24, size: 48),
                       ),
                     ),
                   Container(
@@ -255,7 +260,8 @@ class _LorePageState extends State<LorePage> {
                         if (heroType.toString().isNotEmpty)
                           Text(heroType.toString().toUpperCase(),
                               style: TextStyle(
-                                  color: AppTheme.accentColor.withValues(alpha: 0.8),
+                                  color: AppTheme.accentColor
+                                      .withValues(alpha: 0.8),
                                   fontSize: 10,
                                   fontWeight: FontWeight.w500,
                                   letterSpacing: 0.5)),
@@ -284,7 +290,8 @@ class _LorePageState extends State<LorePage> {
                         child: Text(
                           'No lore available',
                           style: TextStyle(
-                            color: AppTheme.textSecondary.withValues(alpha: 0.4),
+                            color:
+                                AppTheme.textSecondary.withValues(alpha: 0.4),
                             fontSize: 11,
                             fontStyle: FontStyle.italic,
                           ),

@@ -1,551 +1,454 @@
+import 'dart:math';
+
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:pauselock_app/src/theme/app_theme.dart';
 import 'package:pauselock_app/src/services/pauselock_client.dart';
-import 'package:pauselock_app/src/utils/formatters.dart';
-import 'package:pauselock_app/src/widgets/live_refresh_header.dart';
-import 'package:shimmer/shimmer.dart';
+import 'package:pauselock_app/src/theme/app_theme.dart';
 
 class BuildsPage extends StatefulWidget {
-  final int? heroId;
-  const BuildsPage({super.key, this.heroId});
+  const BuildsPage({super.key});
 
   @override
   State<BuildsPage> createState() => _BuildsPageState();
 }
 
 class _BuildsPageState extends State<BuildsPage> {
-  String _sortBy = 'popularity';
-  bool _featuredOnly = false;
-  List<dynamic> _featuredBuilds = [];
-  List<dynamic> _allBuilds = [];
-  bool _isLoading = true;
-  bool _isRefreshing = false;
+  List<Map<String, dynamic>> _heroes = [];
+  Map<int, Map<String, dynamic>> _guides = {};
+  Map<int, Map<String, dynamic>> _items = {};
+  Map<String, dynamic>? _previewHero;
   String? _error;
-  DateTime? _refreshedAt;
-  Map<int, Map<String, dynamic>> _itemsCache = {};
+  String _role = 'All';
+  int? _complexity;
+  bool _loading = true;
+
+  static const _roles = ['All', 'Assassin', 'Brawler', 'Marksman', 'Mystic'];
 
   @override
   void initState() {
     super.initState();
-    _loadBuilds();
+    _load();
   }
 
-  Future<void> _loadBuilds({bool forceRefresh = false}) async {
-    if (_isRefreshing) return;
-    setState(() {
-      _isLoading = _allBuilds.isEmpty;
-      _isRefreshing = forceRefresh;
-      _error = null;
-    });
+  Future<void> _load() async {
+    setState(() => _error = null);
     try {
-      final heroes =
-          await PauselockClient.getAllHeroes(forceRefresh: forceRefresh);
-      _itemsCache = await PauselockClient.getAllItems();
-      final featured = await PauselockClient.getFeaturedBuilds(limit: 3);
-      final builds = await PauselockClient.getBuilds(filter: {
-        'sortBy': _sortBy,
-        'featuredOnly': _featuredOnly,
-        if (widget.heroId != null) 'heroId': widget.heroId,
-      });
+      final responses = await Future.wait([
+        PauselockClient.getAllHeroes(),
+        PauselockClient.getCuratedBuilds(),
+        PauselockClient.getAllItems(),
+      ]);
       if (!mounted) return;
+      final heroes = (responses[0] as HeroDataResponse)
+          .heroes
+          .whereType<Map>()
+          .map((hero) => Map<String, dynamic>.from(hero))
+          .toList()
+        ..sort((a, b) => '${a['name']}'.compareTo('${b['name']}'));
+      final document = responses[1] as Map<String, dynamic>;
       setState(() {
-        _featuredBuilds = featured ?? [];
-        _allBuilds = builds ?? [];
-        _refreshedAt = heroes.refreshedAt;
-        _isLoading = false;
-        _isRefreshing = false;
+        _heroes = heroes;
+        _guides = {
+          for (final build in document['builds'] as List)
+            build['heroId'] as int: Map<String, dynamic>.from(build),
+        };
+        _items = responses[2] as Map<int, Map<String, dynamic>>;
+        _previewHero = _guides.isNotEmpty
+            ? heroes.firstWhere((hero) => _guides.containsKey(hero['id']),
+                orElse: () => heroes.first)
+            : heroes.firstOrNull;
+        _loading = false;
       });
     } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _error = '$error';
-        _isLoading = false;
-        _isRefreshing = false;
-      });
+      if (mounted) {
+        setState(() {
+          _error = '$error';
+          _loading = false;
+        });
+      }
     }
   }
 
-  List<Map<String, dynamic>> _resolveItems(
-      List<dynamic> itemIds, List<dynamic> fallbackNames) {
-    return List.generate(itemIds.length, (i) {
-      final id = itemIds[i];
-      final intId = int.tryParse('$id') ?? 0;
-      final cached = _itemsCache[intId];
-      if (cached != null) return cached;
-      final fallbackName =
-          i < fallbackNames.length ? '${fallbackNames[i]}' : 'Item $id';
-      return <String, dynamic>{
-        'id': intId,
-        'name': fallbackName,
-        'slotType': '',
-        'imageUrl': '',
-      };
-    });
-  }
-
-  IconData _itemIcon(Map<String, dynamic>? item) {
-    if (item == null) return Icons.inventory_2;
-    final slot = (item['slotType'] ?? '').toString();
-    if (slot == 'weapon') return Icons.gps_fixed;
-    if (slot == 'spirit') return Icons.auto_awesome;
-    if (slot == 'vitality') return Icons.favorite;
-    final name = (item['name'] ?? '').toString().toLowerCase();
-    if (name.contains('bullet') ||
-        name.contains('round') ||
-        name.contains('shot')) {
-      return Icons.gps_fixed;
-    }
-    if (name.contains('health') ||
-        name.contains('armor') ||
-        name.contains('regen') ||
-        name.contains('lifesteal')) {
-      return Icons.favorite;
-    }
-    if (name.contains('spirit') ||
-        name.contains('mystic') ||
-        name.contains('cooldown')) {
-      return Icons.auto_awesome;
-    }
-    if (name.contains('headshot') || name.contains('crit')) {
-      return Icons.ads_click;
-    }
-    if (name.contains('heal')) return Icons.healing;
-    return Icons.inventory_2;
-  }
-
-  List<dynamic> get _filteredBuilds {
-    var builds = _allBuilds;
-    if (_featuredOnly) {
-      builds = builds.where((b) => b['isFeatured'] == true).toList();
-    }
-    if (_sortBy == 'popularity') {
-      builds.sort((a, b) => (b['upvotes'] ?? 0).compareTo(a['upvotes'] ?? 0));
-    } else if (_sortBy == 'recent') {
-      builds.sort(
-          (a, b) => (b['createdAt'] ?? '').compareTo(a['createdAt'] ?? ''));
-    }
-    return builds;
-  }
+  List<Map<String, dynamic>> get _filteredHeroes => _heroes.where((hero) {
+        final roleMatches = _role == 'All' ||
+            '${hero['heroType'] ?? hero['primaryAttribute']}'.toLowerCase() ==
+                _role.toLowerCase();
+        final complexityMatches =
+            _complexity == null || hero['complexity'] == _complexity;
+        return roleMatches && complexityMatches;
+      }).toList();
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(gradient: AppTheme.backgroundGradient),
-        child: SafeArea(
-          child: RefreshIndicator(
-            onRefresh: () => _loadBuilds(forceRefresh: true),
-            child: CustomScrollView(
-              slivers: [
-                SliverAppBar(
-                  floating: true,
-                  backgroundColor: Colors.transparent,
-                  title: ShaderMask(
-                    shaderCallback: (bounds) =>
-                        AppTheme.primaryGradient.createShader(bounds),
-                    child: const Text('BUILDS',
-                        style: TextStyle(
-                            color: Colors.white, fontWeight: FontWeight.bold)),
+      backgroundColor: const Color(0xFF0B0D13),
+      body: SafeArea(
+        child: _loading
+            ? const Center(
+                child: CircularProgressIndicator(color: AppTheme.primaryColor))
+            : _error != null && _heroes.isEmpty
+                ? _errorState()
+                : CustomScrollView(
+                    slivers: [
+                      SliverToBoxAdapter(child: _buildHeading()),
+                      SliverToBoxAdapter(child: _buildFilters()),
+                      SliverToBoxAdapter(child: _buildCatalog()),
+                      const SliverToBoxAdapter(child: SizedBox(height: 40)),
+                    ],
                   ),
-                  actions: [
-                    IconButton(
-                      icon: const Icon(Icons.search),
-                      onPressed: () {},
+      ),
+    );
+  }
+
+  Widget _buildHeading() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 38, 32, 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'DEADLOCK HEROES & BUILDS',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 38,
+              fontWeight: FontWeight.w900,
+              letterSpacing: -0.8,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            '${_heroes.length} heroes, ${_guides.length} editable build guides. Core progressions, situational items, and ability orders.',
+            style: const TextStyle(
+                color: AppTheme.textSecondary, fontSize: 14, height: 1.5),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilters() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 32),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          for (final role in _roles)
+            ChoiceChip(
+              label: Text(role == 'All' ? 'All roles' : role),
+              selected: _role == role,
+              onSelected: (_) => setState(() => _role = role),
+            ),
+          const SizedBox(width: 12),
+          const Text('Complexity',
+              style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+          for (var i = 0; i <= 4; i++)
+            ChoiceChip(
+              label: Text(i == 0 ? 'Any' : '$i'),
+              selected: _complexity == (i == 0 ? null : i),
+              onSelected: (_) =>
+                  setState(() => _complexity = i == 0 ? null : i),
+            ),
+          const SizedBox(width: 12),
+          const Text(
+            'Point at a hero to preview its build. Click to open the full guide.',
+            style: TextStyle(color: AppTheme.textMuted, fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCatalog() {
+    final heroes = _filteredHeroes;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 22, 32, 0),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final preview = _previewHero == null
+              ? const SizedBox.shrink()
+              : _buildPreview(_previewHero!);
+          if (constraints.maxWidth < 800) {
+            return Column(
+              children: [
+                _buildHeroGrid(heroes, crossAxisCount: 4),
+                const SizedBox(height: 16),
+                preview,
+              ],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                  flex: 7, child: _buildHeroGrid(heroes, crossAxisCount: 6)),
+              const SizedBox(width: 24),
+              Expanded(flex: 3, child: preview),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildHeroGrid(List<Map<String, dynamic>> heroes,
+      {required int crossAxisCount}) {
+    if (heroes.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(30),
+        child: Text('No heroes match these filters.'),
+      );
+    }
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: crossAxisCount,
+        childAspectRatio: 0.87,
+        crossAxisSpacing: 7,
+        mainAxisSpacing: 7,
+      ),
+      itemCount: heroes.length + 1,
+      itemBuilder: (context, index) {
+        if (index == heroes.length) return _randomCard(heroes);
+        return _heroCard(heroes[index]);
+      },
+    );
+  }
+
+  Widget _heroCard(Map<String, dynamic> hero) {
+    final image = '${hero['bannerPortraitUrl'] ?? hero['iconUrl'] ?? ''}';
+    final hasGuide = _guides.containsKey(hero['id']);
+    return InkWell(
+      key: ValueKey('hero-build-${hero['id']}'),
+      onTap: () {
+        setState(() => _previewHero = hero);
+        if (hasGuide) context.go('/builds/${hero['id']}');
+      },
+      onHover: (_) => setState(() => _previewHero = hero),
+      borderRadius: BorderRadius.circular(9),
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: AppTheme.surfaceColor,
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(
+            color: _previewHero?['id'] == hero['id']
+                ? AppTheme.primaryColor
+                : AppTheme.borderColor,
+          ),
+        ),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (image.isNotEmpty)
+              CachedNetworkImage(
+                imageUrl: image,
+                fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
+                errorWidget: (_, __, ___) =>
+                    const Icon(Icons.person, color: AppTheme.textMuted),
+              ),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.center,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.transparent, Color(0xF010111A)],
+                ),
+              ),
+            ),
+            Positioned(
+              left: 9,
+              bottom: 8,
+              right: 6,
+              child: Text(
+                '${hero['name']}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700),
+              ),
+            ),
+            if (!hasGuide)
+              const Positioned(
+                top: 6,
+                right: 6,
+                child: Icon(Icons.schedule, size: 14, color: Colors.white70),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _randomCard(List<Map<String, dynamic>> heroes) {
+    return InkWell(
+      onTap: () {
+        if (heroes.isEmpty) return;
+        final hero = heroes[Random().nextInt(heroes.length)];
+        setState(() => _previewHero = hero);
+        if (_guides.containsKey(hero['id'])) {
+          context.go('/builds/${hero['id']}');
+        }
+      },
+      borderRadius: BorderRadius.circular(9),
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppTheme.surfaceColor,
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(color: AppTheme.borderColor),
+        ),
+        child: const Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.casino_outlined, color: Color(0xFFAC8DFF), size: 26),
+            SizedBox(height: 5),
+            Text('Random', style: TextStyle(fontSize: 12)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPreview(Map<String, dynamic> hero) {
+    final guide = _guides[hero['id']];
+    final image = '${hero['bannerPortraitUrl'] ?? hero['iconUrl'] ?? ''}';
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: const Color(0xFF13151F),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppTheme.borderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (image.isNotEmpty)
+            CachedNetworkImage(
+              imageUrl: image,
+              height: 160,
+              width: double.infinity,
+              fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
+            ),
+          Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${hero['name']}',
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w900),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  '${hero['heroType'] ?? hero['primaryAttribute'] ?? 'Hero'} · Complexity ${hero['complexity'] ?? '—'}',
+                  style: const TextStyle(
+                      color: AppTheme.textSecondary, fontSize: 12),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  guide?['playstyle'] ?? 'Guide coming soon',
+                  style: const TextStyle(
+                      color: AppTheme.primaryColor,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13),
+                ),
+                if (guide != null) ...[
+                  const SizedBox(height: 14),
+                  for (final phase in ['early', 'mid', 'late'])
+                    _previewPhase(guide['phases'][phase], phase),
+                  const SizedBox(height: 12),
+                  ElevatedButton(
+                    onPressed: () => context.go('/builds/${hero['id']}'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFAC8DFF),
+                      foregroundColor: const Color(0xFF171126),
+                      minimumSize: const Size(double.infinity, 42),
                     ),
-                  ],
-                ),
-                SliverToBoxAdapter(child: _buildFilters(context)),
-                SliverToBoxAdapter(
-                  child: LiveRefreshHeader(
-                    refreshedAt: _refreshedAt,
-                    isRefreshing: _isRefreshing,
-                    onRefresh: () => _loadBuilds(forceRefresh: true),
+                    child: const Text('Open the build guide'),
                   ),
-                ),
-                SliverToBoxAdapter(child: _buildFeaturedSection(context)),
-                if (_isLoading)
-                  SliverList(
-                    delegate: SliverChildListDelegate([
-                      _buildLoadingCard(),
-                      _buildLoadingCard(),
-                      _buildLoadingCard(),
-                    ]),
-                  )
-                else if (_error != null)
-                  SliverToBoxAdapter(child: _buildErrorState())
-                else if (_filteredBuilds.isEmpty)
-                  SliverToBoxAdapter(child: _buildEmptyState())
-                else
-                  SliverList(
-                    delegate: SliverChildListDelegate(
-                      _filteredBuilds.map((build) {
-                        _cacheItemsFromBuild(build);
-                        return _buildBuildCard(
-                          context,
-                          asInt(build['id']),
-                          build['buildName'] ?? 'Unknown Build',
-                          build['heroName'] ?? 'Unknown Hero',
-                          formatCompactNumber(build['upvotes']),
-                          '${build['upvotes'] ?? 0}',
-                          build['isFeatured'] ?? false,
-                          (build['itemIds'] as List<dynamic>?) ?? [],
-                          (build['items'] as List<dynamic>?) ?? [],
-                        );
-                      }).toList(),
+                ] else
+                  const Padding(
+                    padding: EdgeInsets.only(top: 16),
+                    child: Text(
+                      'This hero has no curated guide yet. Check back after the next catalog update.',
+                      style:
+                          TextStyle(color: AppTheme.textSecondary, height: 1.5),
                     ),
                   ),
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  void _cacheItemsFromBuild(Map<String, dynamic> build) {
-    final details = (build['itemDetails'] as List<dynamic>?) ?? [];
-    for (final detail in details) {
-      if (detail is Map && detail['id'] != null) {
-        final id = detail['id'] is int
-            ? detail['id']
-            : int.tryParse('${detail['id']}') ?? 0;
-        if (id > 0 && !_itemsCache.containsKey(id)) {
-          _itemsCache[id] = Map<String, dynamic>.from(detail);
-        }
-      }
-    }
-  }
-
-  Widget _buildLoadingCard() {
-    return Shimmer.fromColors(
-      baseColor: AppTheme.surfaceColorLight,
-      highlightColor: AppTheme.surfaceColor,
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        height: 80,
-        decoration: BoxDecoration(
-          color: AppTheme.surfaceColor,
-          borderRadius: BorderRadius.circular(12),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildErrorState() {
-    return Container(
-      padding: const EdgeInsets.all(48),
-      child: Column(
-        children: [
-          const Icon(Icons.error_outline, color: AppTheme.errorColor, size: 48),
-          const SizedBox(height: 16),
-          Text('Failed to load builds',
-              style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          Text(_error ?? 'Pull down to retry',
-              style: Theme.of(context).textTheme.bodySmall,
-              textAlign: TextAlign.center),
-          const SizedBox(height: 24),
-          ElevatedButton.icon(
-            onPressed: () => _loadBuilds(forceRefresh: true),
-            icon: const Icon(Icons.refresh),
-            label: const Text('Retry'),
-          ),
         ],
       ),
     );
   }
 
-  Widget _buildEmptyState() {
-    return Container(
-      padding: const EdgeInsets.all(48),
-      child: Column(
+  Widget _previewPhase(Map<String, dynamic> phase, String label) {
+    final core = (phase['core'] as List?) ?? const [];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
         children: [
-          const Icon(Icons.build_circle_outlined,
-              color: AppTheme.textSecondary, size: 48),
-          const SizedBox(height: 16),
-          Text('No builds found',
-              style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          Text(
-            _featuredOnly
-                ? 'No featured builds available. Try disabling the filter.'
-                : 'No builds match your current filters.',
-            style: Theme.of(context).textTheme.bodySmall,
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFilters(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      child: Container(
-        decoration: AppTheme.glassDecorationSmall,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Row(
-          children: [
-            Text('Sort by:', style: Theme.of(context).textTheme.bodySmall),
-            const SizedBox(width: 8),
-            _buildFilterChip('Popularity', _sortBy == 'popularity',
-                () => setState(() => _sortBy = 'popularity')),
-            const SizedBox(width: 8),
-            _buildFilterChip('Recent', _sortBy == 'recent',
-                () => setState(() => _sortBy = 'recent')),
-            const Spacer(),
-            FilterChip(
-              label: const Text('Featured'),
-              selected: _featuredOnly,
-              onSelected: (val) => setState(() => _featuredOnly = val),
-              backgroundColor: AppTheme.surfaceColorLight,
-              selectedColor: AppTheme.primaryColor.withValues(alpha: 0.3),
-              checkmarkColor: AppTheme.primaryColor,
-              labelStyle: TextStyle(
-                  color: _featuredOnly
-                      ? AppTheme.primaryColor
-                      : AppTheme.textSecondary),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFilterChip(String label, bool selected, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: () {
-        onTap();
-        _loadBuilds();
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected
-              ? AppTheme.primaryColor.withValues(alpha: 0.2)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-              color: selected ? AppTheme.primaryColor : Colors.transparent),
-        ),
-        child: Text(label,
-            style: TextStyle(
-                color:
-                    selected ? AppTheme.primaryColor : AppTheme.textSecondary,
-                fontSize: 12)),
-      ),
-    );
-  }
-
-  Widget _buildFeaturedSection(BuildContext context) {
-    if (_featuredBuilds.isEmpty) return const SizedBox.shrink();
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('FEATURED BUILDS',
-              style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 12),
           SizedBox(
-            height: 200,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              itemCount: _featuredBuilds.length,
-              itemBuilder: (context, index) {
-                final build = _featuredBuilds[index];
-                return InkWell(
-                  onTap: () => context.go('/build/${build['id']}'),
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(
-                    width: 180,
-                    margin: const EdgeInsets.only(right: 12),
-                    decoration: AppTheme.glassDecoration,
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          height: 80,
-                          decoration: BoxDecoration(
-                            gradient: AppTheme.primaryGradient,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Center(
-                              child: Icon(Icons.build,
-                                  color: Colors.white, size: 40)),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(build['buildName'] ?? 'Unknown',
-                            style: Theme.of(context).textTheme.titleSmall),
-                        Text('By ${build['author'] ?? 'Unknown'}',
-                            style: Theme.of(context).textTheme.bodySmall),
-                        const SizedBox(height: 4),
-                        Wrap(
-                          spacing: 4,
-                          runSpacing: 4,
-                          children: () {
-                            final ids =
-                                (build['itemIds'] as List<dynamic>?) ?? [];
-                            return ids.take(4).map<Widget>((id) {
-                              final intId = int.tryParse('$id') ?? 0;
-                              final item = _itemsCache[intId];
-                              if (item != null &&
-                                  item['imageUrl']!.toString().isNotEmpty) {
-                                return Image.network(
-                                  item['imageUrl'],
-                                  width: 18,
-                                  height: 18,
-                                  errorBuilder: (_, __, ___) => Icon(
-                                    _itemIcon(item),
-                                    size: 14,
-                                    color: AppTheme.accentColor,
-                                  ),
-                                );
-                              }
-                              return Icon(
-                                _itemIcon(item),
-                                size: 14,
-                                color: AppTheme.accentColor,
-                              );
-                            }).toList();
-                          }(),
-                        ),
-                        const Spacer(),
-                        Row(
-                          children: [
-                            const Icon(Icons.thumb_up,
-                                size: 14, color: AppTheme.successColor),
-                            const SizedBox(width: 4),
-                            Text(
-                              '${formatCompactNumber(build['upvotes'])} favorites',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(color: AppTheme.successColor),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
+            width: 42,
+            child: Text(
+              label[0].toUpperCase() + label.substring(1),
+              style: const TextStyle(color: AppTheme.textMuted, fontSize: 11),
             ),
           ),
+          for (final item in core)
+            Padding(
+              padding: const EdgeInsets.only(right: 5),
+              child: _previewItem(item as Map),
+            ),
         ],
       ),
     );
   }
 
-  Widget _buildBuildCard(
-      BuildContext context,
-      int id,
-      String name,
-      String hero,
-      String favorites,
-      String matches,
-      bool isFeatured,
-      List<dynamic> itemIds,
-      List<dynamic> itemNames) {
-    final resolvedItems = _resolveItems(itemIds, itemNames);
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      decoration: AppTheme.glassDecoration,
-      child: ListTile(
-        contentPadding: const EdgeInsets.all(16),
-        leading: Container(
-          width: 50,
-          height: 50,
-          decoration: BoxDecoration(
-            gradient: AppTheme.primaryGradient,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: const Icon(Icons.shield, color: Colors.white),
+  Widget _previewItem(Map item) {
+    final metadata = _items[item['itemId']];
+    final image = '${item['imageUrl'] ?? metadata?['imageUrl'] ?? ''}';
+    return Tooltip(
+      message: '${item['name'] ?? metadata?['name'] ?? 'Item'}',
+      child: Container(
+        width: 28,
+        height: 28,
+        decoration: BoxDecoration(
+          color: AppTheme.surfaceColorMedium,
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: AppTheme.borderColor),
         ),
-        title: Row(
-          children: [
-            Flexible(
-              child: Text(name,
-                  style: Theme.of(context).textTheme.titleSmall,
-                  overflow: TextOverflow.ellipsis),
-            ),
-            if (isFeatured) ...[
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: AppTheme.accentColor.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Text('FEATURED',
-                    style: TextStyle(
-                        color: AppTheme.accentColor,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold)),
-              ),
-            ],
-          ],
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Hero: $hero', style: Theme.of(context).textTheme.bodySmall),
-            const SizedBox(height: 4),
-            Wrap(
-              spacing: 4,
-              runSpacing: 4,
-              children: resolvedItems.take(3).map((item) {
-                return Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: AppTheme.primaryColor.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (item['imageUrl'] != null &&
-                          item['imageUrl'].toString().isNotEmpty)
-                        Image.network(
-                          item['imageUrl'],
-                          width: 12,
-                          height: 12,
-                          errorBuilder: (_, __, ___) => Icon(_itemIcon(item),
-                              size: 12, color: AppTheme.primaryColor),
-                        )
-                      else
-                        Icon(_itemIcon(item),
-                            size: 12, color: AppTheme.primaryColor),
-                      const SizedBox(width: 4),
-                      Text(
-                        item['name']?.toString() ?? '',
-                        style: const TextStyle(
-                          fontSize: 10,
-                          color: AppTheme.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }).toList(),
-            ),
-          ],
-        ),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text(favorites,
-                style: const TextStyle(
-                    color: AppTheme.successColor, fontWeight: FontWeight.bold)),
-            Text('favorites',
-                style: Theme.of(context).textTheme.bodySmall),
-          ],
-        ),
-        onTap: () => context.go('/build/$id'),
+        child: image.isEmpty
+            ? const Icon(Icons.inventory_2, size: 15)
+            : CachedNetworkImage(imageUrl: image, fit: BoxFit.cover),
+      ),
+    );
+  }
+
+  Widget _errorState() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.cloud_off, color: AppTheme.errorColor, size: 44),
+          const SizedBox(height: 16),
+          const Text('Hero builds could not be loaded'),
+          const SizedBox(height: 10),
+          Text(_error ?? '', textAlign: TextAlign.center),
+          const SizedBox(height: 18),
+          ElevatedButton(onPressed: _load, child: const Text('Try again')),
+        ],
       ),
     );
   }

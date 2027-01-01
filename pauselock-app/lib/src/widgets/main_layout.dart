@@ -84,13 +84,16 @@ class MainLayout extends StatelessWidget {
                   Icon(Icons.pause_circle_filled,
                       color: AppTheme.primaryColor, size: 32),
                   SizedBox(width: 12),
-                  Text(
-                    'PAUSELOCK',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.2,
+                  Expanded(
+                    child: Text(
+                      'PAUSELOCK',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.2,
+                      ),
                     ),
                   ),
                 ],
@@ -122,7 +125,7 @@ class MainLayout extends StatelessWidget {
           const _SectionHeader(title: 'GAME DATA'),
           _NavItem(
               icon: Icons.people_alt_rounded,
-              label: 'Heroes',
+              label: 'Tier List',
               route: '/heroes',
               currentPath: GoRouterState.of(context).uri.path),
           _NavItem(
@@ -132,13 +135,8 @@ class MainLayout extends StatelessWidget {
               currentPath: GoRouterState.of(context).uri.path),
           _NavItem(
               icon: Icons.build_circle_rounded,
-              label: 'Builds',
+              label: 'Hero Builds',
               route: '/builds',
-              currentPath: GoRouterState.of(context).uri.path),
-          _NavItem(
-              icon: Icons.emoji_events_rounded,
-              label: 'Featured Builds',
-              route: '/probuilds',
               currentPath: GoRouterState.of(context).uri.path),
           const SizedBox(height: 20),
           const _SectionHeader(title: 'PERSONAL'),
@@ -303,12 +301,15 @@ class _NavItem extends StatelessWidget {
                 size: 22,
               ),
               const SizedBox(width: 16),
-              Text(
-                label,
-                style: TextStyle(
-                  color: isSelected ? Colors.white : Colors.white54,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                  fontSize: 15,
+              Expanded(
+                child: Text(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: isSelected ? Colors.white : Colors.white54,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                    fontSize: 15,
+                  ),
                 ),
               ),
             ],

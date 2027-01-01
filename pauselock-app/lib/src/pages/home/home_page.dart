@@ -48,11 +48,11 @@ class _HomePageState extends State<HomePage> {
         filter: {'limit': 6},
         forceRefresh: forceRefresh,
       );
-      final builds = await PauselockClient.getFeaturedBuilds(limit: 5);
+      final builds = await PauselockClient.getCuratedBuilds();
       final globalStats = await PauselockClient.getGlobalStats();
       if (!mounted) return;
       setState(() {
-        _featuredBuilds = builds ?? [];
+        _featuredBuilds = (builds['builds'] as List?) ?? [];
         _metaHeroes = heroes.heroes;
         _globalStats = globalStats;
         _refreshedAt = heroes.refreshedAt;
@@ -177,8 +177,8 @@ class _HomePageState extends State<HomePage> {
             runSpacing: 16,
             children: [
               _buildNavCard(context, 'Stats', Icons.bar_chart, '/stats'),
-              _buildNavCard(context, 'Builds', Icons.build, '/builds'),
-              _buildNavCard(context, 'Heroes', Icons.shield, '/heroes'),
+              _buildNavCard(context, 'Hero Builds', Icons.build, '/builds'),
+              _buildNavCard(context, 'Tier List', Icons.shield, '/heroes'),
               _buildNavCard(context, 'Lore', Icons.auto_stories, '/lore'),
               _buildNavCard(
                   context, 'Leaderboard', Icons.leaderboard, '/leaderboard'),
@@ -282,7 +282,7 @@ class _HomePageState extends State<HomePage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('FEATURED BUILDS',
+              Text('CURATED HERO BUILDS',
                   style: Theme.of(context).textTheme.titleLarge),
               TextButton(
                   onPressed: () => context.go('/builds'),
@@ -298,7 +298,7 @@ class _HomePageState extends State<HomePage> {
               itemBuilder: (context, index) {
                 final build = _featuredBuilds[index];
                 return InkWell(
-                  onTap: () => context.go('/build/${build['id']}'),
+                  onTap: () => context.go('/builds/${build['heroId']}'),
                   borderRadius: BorderRadius.circular(16),
                   child: Container(
                     width: 200,
@@ -306,6 +306,7 @@ class _HomePageState extends State<HomePage> {
                     decoration: AppTheme.glassDecoration,
                     padding: const EdgeInsets.all(16),
                     child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Container(
@@ -323,21 +324,10 @@ class _HomePageState extends State<HomePage> {
                             style: Theme.of(context).textTheme.titleMedium),
                         Text(build['heroName'] ?? 'Unknown Hero',
                             style: Theme.of(context).textTheme.bodySmall),
-                        const Spacer(),
-                        Row(
-                          children: [
-                            const Icon(Icons.thumb_up,
-                                size: 16, color: AppTheme.successColor),
-                            const SizedBox(width: 4),
-                            Text(formatCompactNumber(build['upvotes']),
-                                style: const TextStyle(
-                                    color: AppTheme.textSecondary)),
-                            const Spacer(),
-                            Text(
-                                '${formatCompactNumber(build['upvotes'])} favorites',
-                                style: Theme.of(context).textTheme.bodySmall),
-                          ],
-                        ),
+                        const SizedBox(height: 12),
+                        const Text('Early · Mid · Late · Ability order',
+                            style: TextStyle(
+                                color: AppTheme.textSecondary, fontSize: 11)),
                       ],
                     ),
                   ),
@@ -409,7 +399,8 @@ class _HomePageState extends State<HomePage> {
                                       style: Theme.of(context)
                                           .textTheme
                                           .titleSmall),
-                                  Text('${hero['winRate'] == null ? 'N/A' : formatPercent(hero['winRate'])} WR',
+                                  Text(
+                                      '${hero['winRate'] == null ? 'N/A' : formatPercent(hero['winRate'])} WR',
                                       style: Theme.of(context)
                                           .textTheme
                                           .bodySmall

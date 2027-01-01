@@ -8,6 +8,7 @@ import 'package:pauselock_server/server.dart';
 import 'package:pauselock_server/src/services/auth_service.dart';
 import 'package:pauselock_server/src/services/auth_store.dart';
 import 'package:pauselock_server/src/services/cors_policy.dart';
+import 'package:pauselock_server/src/services/curated_build_service.dart';
 import 'package:pauselock_server/src/services/deadlock_api_service.dart';
 import 'package:pauselock_server/src/services/request_rate_limiter.dart';
 import 'package:pauselock_server/src/services/password_hasher.dart';
@@ -59,6 +60,7 @@ void main() {
     final handler = ApiHandler(
       DeadlockApiService(client: upstream, now: () => upstreamTime),
       auth,
+      CuratedBuildService(AuthStore.memory())..initialize(),
     );
     server.listen(handler.handle);
   });
@@ -194,6 +196,7 @@ void main() {
         client: MockClient((request) async => http.Response('offline', 503)),
       ),
       auth,
+      CuratedBuildService(AuthStore.memory())..initialize(),
     );
     server.listen(handler.handle);
     final response = await client.get(Uri.parse('$baseUrl/hero/all'));
@@ -241,6 +244,7 @@ void main() {
     final handler = ApiHandler(
       DeadlockApiService(),
       auth,
+      CuratedBuildService(AuthStore.memory())..initialize(),
       rateLimiter: RequestRateLimiter(
         maxAttempts: 2,
         window: const Duration(minutes: 1),

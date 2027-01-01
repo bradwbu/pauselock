@@ -26,15 +26,19 @@ class _HeroLorePageState extends State<HeroLorePage> {
                     child: CircularProgressIndicator(
                         color: AppTheme.primaryColor));
               }
-              if (snapshot.hasError || !snapshot.hasData || snapshot.data == null) {
+              if (snapshot.hasError ||
+                  !snapshot.hasData ||
+                  snapshot.data == null) {
                 return _buildErrorState(context);
               }
 
               final hero = snapshot.data!;
               final heroName = hero['name'] ?? 'Unknown Hero';
-              final heroType = hero['heroType'] ?? hero['primaryAttribute'] ?? '';
+              final heroType =
+                  hero['heroType'] ?? hero['primaryAttribute'] ?? '';
               final iconUrl = hero['iconUrl'] ?? '';
-              final bannerUrl = hero['bannerPortraitUrl'] ?? hero['backgroundUrl'] ?? '';
+              final bannerUrl =
+                  hero['bannerPortraitUrl'] ?? hero['backgroundUrl'] ?? '';
               final verticalUrl = hero['verticalUrl'] ?? '';
               final tier = hero['tier'] ?? 'C';
               final lore = hero['lore'] ?? '';
@@ -62,17 +66,19 @@ class _HeroLorePageState extends State<HeroLorePage> {
                     ],
                   ),
                   SliverToBoxAdapter(
-                      child: _buildHeroBanner(
-                          context, heroName, heroType, tier, iconUrl, bannerUrl, verticalUrl)),
+                      child: _buildHeroBanner(context, heroName, heroType, tier,
+                          iconUrl, bannerUrl, verticalUrl)),
                   if (lore.toString().isNotEmpty)
                     SliverToBoxAdapter(
                         child: _buildLoreSection(context, 'LORE', lore)),
                   if (playstyle.toString().isNotEmpty)
                     SliverToBoxAdapter(
-                        child: _buildLoreSection(context, 'PLAYSTYLE', playstyle)),
+                        child:
+                            _buildLoreSection(context, 'PLAYSTYLE', playstyle)),
                   if (roleDescription.toString().isNotEmpty)
                     SliverToBoxAdapter(
-                        child: _buildLoreSection(context, 'ROLE', roleDescription)),
+                        child: _buildLoreSection(
+                            context, 'ROLE', roleDescription)),
                   if (lore.toString().isEmpty &&
                       playstyle.toString().isEmpty &&
                       roleDescription.toString().isEmpty)
@@ -96,8 +102,7 @@ class _HeroLorePageState extends State<HeroLorePage> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.error_outline,
-              color: AppTheme.errorColor, size: 48),
+          const Icon(Icons.error_outline, color: AppTheme.errorColor, size: 48),
           const SizedBox(height: 16),
           Text('Failed to load hero lore',
               style: Theme.of(context).textTheme.titleMedium),
@@ -221,8 +226,7 @@ class _HeroLorePageState extends State<HeroLorePage> {
                       if (heroType.toString().isNotEmpty)
                         Text(heroType.toString().toUpperCase(),
                             style: TextStyle(
-                                color:
-                                    _tierColor(tier).withValues(alpha: 0.9),
+                                color: _tierColor(tier).withValues(alpha: 0.9),
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
                                 letterSpacing: 1)),
@@ -245,8 +249,8 @@ class _HeroLorePageState extends State<HeroLorePage> {
                   width: 120,
                   height: 120,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) =>
-                      const Icon(Icons.person, color: Colors.white24, size: 64)),
+                  errorBuilder: (_, __, ___) => const Icon(Icons.person,
+                      color: Colors.white24, size: 64)),
             )
           : const Icon(Icons.person, color: Colors.white24, size: 64),
     );
@@ -312,8 +316,7 @@ class _HeroLorePageState extends State<HeroLorePage> {
     );
   }
 
-  Widget _buildAbilitiesSection(
-      BuildContext context, List<dynamic> abilities) {
+  Widget _buildAbilitiesSection(BuildContext context, List<dynamic> abilities) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Container(
@@ -329,9 +332,12 @@ class _HeroLorePageState extends State<HeroLorePage> {
                     fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
             ...abilities.map((ability) {
-              final name = ability['name'] ?? ability['ability_name'] ?? 'Unknown';
+              final name =
+                  ability['name'] ?? ability['ability_name'] ?? 'Unknown';
               final icon = ability['icon'] ?? ability['ability_icon'] ?? '';
-              final description = ability['description'] ?? ability['ability_description'] ?? '';
+              final description = ability['description'] ??
+                  ability['ability_description'] ??
+                  '';
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Row(
@@ -349,10 +355,10 @@ class _HeroLorePageState extends State<HeroLorePage> {
                               borderRadius: BorderRadius.circular(8),
                               child: Image.network(icon,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) =>
-                                      const Icon(Icons.star,
-                                          color: AppTheme.accentColor,
-                                          size: 20)),
+                                  errorBuilder: (_, __, ___) => const Icon(
+                                      Icons.star,
+                                      color: AppTheme.accentColor,
+                                      size: 20)),
                             )
                           : const Icon(Icons.star,
                               color: AppTheme.accentColor, size: 20),

@@ -216,6 +216,26 @@ class AuthService {
     });
   }
 
+  static Future<Map<String, dynamic>> getCuratedBuildDocument() async {
+    final result = await _getJson('/admin/curated-builds');
+    if (result is! Map<String, dynamic> || result['builds'] is! List) {
+      throw const FormatException('Could not load the curated build catalog.');
+    }
+    return result;
+  }
+
+  static Future<Map<String, dynamic>> saveCuratedBuildDocument(
+      Map<String, dynamic> document) async {
+    final result =
+        await _postJson('/admin/curated-builds', {'document': document});
+    if (result is! Map<String, dynamic> || result['builds'] is! List) {
+      throw FormatException(result is Map
+          ? '${result['error'] ?? 'Could not save the curated build catalog.'}'
+          : 'Could not save the curated build catalog.');
+    }
+    return result;
+  }
+
   static Future<dynamic> _getJson(String path) async {
     try {
       final uri = _buildUri(path);

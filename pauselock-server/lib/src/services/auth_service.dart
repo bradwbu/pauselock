@@ -494,6 +494,4 @@ class AuthService {
 
   Future<void> _saveAnnouncements() =>
       _store.write('announcements', _announcements);
-
-
 }

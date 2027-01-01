@@ -48,6 +48,17 @@ class PauselockClient {
     return result as Map<String, dynamic>?;
   }
 
+  static Future<Map<String, dynamic>> getCuratedBuilds() async {
+    final result = await _getJson('/curated-builds');
+    return Map<String, dynamic>.from(result as Map);
+  }
+
+  static Future<Map<String, dynamic>?> getCuratedBuildByHero(int heroId) async {
+    final result = await _getJson('/curated-builds/$heroId');
+    if (result == null) return null;
+    return Map<String, dynamic>.from(result as Map);
+  }
+
   static Future<List<dynamic>?> getBuilds(
       {Map<String, dynamic>? filter}) async {
     final result = await _getJson('/build/all', _stringParams(filter));

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/material.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -62,12 +63,17 @@ void main() {
 
   testWidgets('App renders navigation with mocked live services',
       (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(const PauselockApp());
     await tester.pumpAndSettle();
-
     expect(find.text('PAUSELOCK'), findsWidgets);
-    expect(find.text('Heroes'), findsWidgets);
-    expect(find.text('Builds'), findsWidgets);
+    final exception = tester.takeException();
+    expect(exception, isNull, reason: '$exception');
+    expect(find.text('Tier List'), findsWidgets);
+    expect(find.text('Hero Builds'), findsWidgets);
+    expect(find.text('Featured Builds'), findsNothing);
     expect(find.text('Leaderboard'), findsWidgets);
   });
 }

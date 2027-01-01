@@ -126,7 +126,9 @@ class _AuthPageState extends State<AuthPage> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      _isLogin ? 'Sign in to your account' : 'Create an account',
+                      _isLogin
+                          ? 'Sign in to your account'
+                          : 'Create an account',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                     const SizedBox(height: 32),
@@ -139,7 +141,8 @@ class _AuthPageState extends State<AuthPage> {
                           color: AppTheme.errorColor.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                              color: AppTheme.errorColor.withValues(alpha: 0.3)),
+                              color:
+                                  AppTheme.errorColor.withValues(alpha: 0.3)),
                         ),
                         child: Text(_error!,
                             style: const TextStyle(
@@ -217,8 +220,8 @@ class _AuthPageState extends State<AuthPage> {
     );
   }
 
-  Widget _buildTextField(
-      TextEditingController controller, String label, IconData icon, bool obscure) {
+  Widget _buildTextField(TextEditingController controller, String label,
+      IconData icon, bool obscure) {
     return TextField(
       controller: controller,
       obscureText: obscure,

@@ -181,7 +181,7 @@ class DeadlockApiService {
         .map((build) => _mapBuild(build, heroNames))
         .where((build) => build['id'] != null)
         .toList();
-    builds = await _enrichBuilds(builds, forceRefresh: forceRefresh);
+    builds = await enrichBuildItems(builds, forceRefresh: forceRefresh);
     return builds.map((build) => {...build, 'dataSource': 'live'}).toList();
   }
 
@@ -202,7 +202,8 @@ class DeadlockApiService {
     final build =
         responses[0].map((value) => _mapBuild(value, heroNames)).firstOrNull;
     if (build == null) return null;
-    final enriched = await _enrichBuilds([build], forceRefresh: forceRefresh);
+    final enriched =
+        await enrichBuildItems([build], forceRefresh: forceRefresh);
     return {
       ...(enriched.isEmpty ? build : enriched.first),
       'dataSource': 'live'
@@ -372,7 +373,7 @@ class DeadlockApiService {
   Future<Map<String, dynamic>?> getWinRates({String? timeframe}) =>
       getGlobalStats();
 
-  Future<List<Map<String, dynamic>>> _enrichBuilds(
+  Future<List<Map<String, dynamic>>> enrichBuildItems(
     List<Map<String, dynamic>> builds, {
     bool forceRefresh = false,
   }) async {
@@ -533,6 +534,37 @@ class DeadlockApiService {
     final data = await _get(baseUrl, path, query, forceRefresh);
     return Map<String, dynamic>.from(data as Map);
   }
+
+  /// Resolve editorial item IDs to current upstream metadata. Curated JSON
+  /// remains available when the upstream item catalog is unavailable.
+  Future<Map<String, dynamic>> enrichCuratedBuild(
+      Map<String, dynamic> build) async {
+    final items = await _fetchItems();
+    final byId = {for (final item in items) _asInt(item['id']): item};
+    final result = _copyMap(build);
+    final phases = result['phases'] as Map<String, dynamic>;
+    for (final phase in phases.values) {
+      final groups = phase as Map<String, dynamic>;
+      for (final group in groups.values) {
+        final entries = (group as List).cast<Map<String, dynamic>>();
+        for (final entry in entries) {
+          final item = byId[_asInt(entry['itemId'])];
+          entry['name'] = item == null
+              ? 'Unavailable item ${entry['itemId']}'
+              : _toItemData(item).name;
+          entry['imageUrl'] = '${item?['image_webp'] ?? item?['image'] ?? ''}';
+          entry['slotType'] = '${item?['item_slot_type'] ?? ''}';
+          entry['cost'] = _asInt(item?['cost']);
+          entry['tier'] = _asInt(item?['item_tier']);
+        }
+      }
+    }
+    result['dataSource'] = 'curated';
+    return result;
+  }
+
+  Map<String, dynamic> _copyMap(Map<String, dynamic> input) =>
+      jsonDecode(jsonEncode(input)) as Map<String, dynamic>;
 
   Map<String, dynamic> _mapHero(
     Map<String, dynamic> hero,

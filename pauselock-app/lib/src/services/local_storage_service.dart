@@ -37,14 +37,16 @@ class LocalStorageService {
     final list = getFavoriteBuilds();
     if (!list.contains(buildId)) {
       list.add(buildId);
-      await _prefs.setStringList(_keyFavBuilds, list.map((e) => e.toString()).toList());
+      await _prefs.setStringList(
+          _keyFavBuilds, list.map((e) => e.toString()).toList());
     }
   }
 
   static Future<void> removeFavoriteBuild(int buildId) async {
     final list = getFavoriteBuilds();
     list.remove(buildId);
-    await _prefs.setStringList(_keyFavBuilds, list.map((e) => e.toString()).toList());
+    await _prefs.setStringList(
+        _keyFavBuilds, list.map((e) => e.toString()).toList());
   }
 
   static List<int> getFavoriteHeroes() {
@@ -56,14 +58,16 @@ class LocalStorageService {
     final list = getFavoriteHeroes();
     if (!list.contains(heroId)) {
       list.add(heroId);
-      await _prefs.setStringList(_keyFavHeroes, list.map((e) => e.toString()).toList());
+      await _prefs.setStringList(
+          _keyFavHeroes, list.map((e) => e.toString()).toList());
     }
   }
 
   static Future<void> removeFavoriteHero(int heroId) async {
     final list = getFavoriteHeroes();
     list.remove(heroId);
-    await _prefs.setStringList(_keyFavHeroes, list.map((e) => e.toString()).toList());
+    await _prefs.setStringList(
+        _keyFavHeroes, list.map((e) => e.toString()).toList());
   }
 
   static String? getAuthToken() => _prefs.getString(_keyAuthToken);

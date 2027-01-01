@@ -138,8 +138,7 @@ void main() {
       ),
     );
     await expectLater(
-      PauselockClient.getGlobalStats()
-          .timeout(const Duration(seconds: 20)),
+      PauselockClient.getGlobalStats().timeout(const Duration(seconds: 20)),
       throwsA(isA<ApiException>()),
     );
   }, timeout: const Timeout(Duration(seconds: 25)));

@@ -153,7 +153,8 @@ class _PlayerSearchPageState extends State<PlayerSearchPage> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline, color: AppTheme.errorColor, size: 48),
+              const Icon(Icons.error_outline,
+                  color: AppTheme.errorColor, size: 48),
               const SizedBox(height: 16),
               Text(_error!, style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 24),
@@ -184,7 +185,8 @@ class _PlayerSearchPageState extends State<PlayerSearchPage> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.person_search, color: AppTheme.textSecondary, size: 48),
+              const Icon(Icons.person_search,
+                  color: AppTheme.textSecondary, size: 48),
               const SizedBox(height: 16),
               Text('No players found',
                   style: Theme.of(context).textTheme.titleMedium),

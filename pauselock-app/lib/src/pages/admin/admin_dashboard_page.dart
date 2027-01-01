@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:pauselock_app/src/theme/app_theme.dart';
 import 'package:pauselock_app/src/services/auth_service.dart';
 import 'package:pauselock_app/src/services/pauselock_client.dart';
+import 'package:pauselock_app/src/pages/admin/curated_builds_editor.dart';
 import 'package:shimmer/shimmer.dart';
 
 class AdminDashboardPage extends StatefulWidget {
@@ -89,10 +90,14 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   Widget _buildSidebar() {
     final sections = [
       {'key': 'dashboard', 'label': 'Dashboard', 'icon': Icons.dashboard},
-
-      {'key': 'announcements', 'label': 'Announcements', 'icon': Icons.campaign},
+      {
+        'key': 'announcements',
+        'label': 'Announcements',
+        'icon': Icons.campaign
+      },
       {'key': 'users', 'label': 'Users', 'icon': Icons.people},
       {'key': 'heroes', 'label': 'Heroes', 'icon': Icons.shield},
+      {'key': 'curated', 'label': 'Curated Builds', 'icon': Icons.menu_book},
     ];
 
     return Container(
@@ -100,8 +105,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       decoration: BoxDecoration(
         color: AppTheme.surfaceColor,
         border: Border(
-          right: BorderSide(
-              color: AppTheme.textSecondary.withValues(alpha: 0.1)),
+          right:
+              BorderSide(color: AppTheme.textSecondary.withValues(alpha: 0.1)),
         ),
       ),
       child: Column(
@@ -166,8 +171,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                       borderRadius: BorderRadius.circular(8)),
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                  onTap: () =>
-                      setState(() => _selectedSection = section['key'] as String),
+                  onTap: () => setState(
+                      () => _selectedSection = section['key'] as String),
                 );
               },
             ),
@@ -176,7 +181,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           Padding(
             padding: const EdgeInsets.all(8),
             child: ListTile(
-              leading: const Icon(Icons.logout, color: AppTheme.errorColor, size: 20),
+              leading: const Icon(Icons.logout,
+                  color: AppTheme.errorColor, size: 20),
               title: const Text('Logout',
                   style: TextStyle(color: AppTheme.errorColor)),
               dense: true,
@@ -206,8 +212,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       decoration: BoxDecoration(
         color: AppTheme.surfaceColor.withValues(alpha: 0.5),
         border: Border(
-          bottom: BorderSide(
-              color: AppTheme.textSecondary.withValues(alpha: 0.1)),
+          bottom:
+              BorderSide(color: AppTheme.textSecondary.withValues(alpha: 0.1)),
         ),
       ),
       child: Row(
@@ -279,6 +285,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
         return _buildUsersSection();
       case 'heroes':
         return _buildHeroesSection();
+      case 'curated':
+        return const CuratedBuildsEditor();
       default:
         return const SizedBox.shrink();
     }
@@ -300,21 +308,18 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
               _buildDashboardCard('Registered Users', '${_users.length}',
                   Icons.people, AppTheme.accentColor),
               const SizedBox(width: 16),
-              _buildDashboardCard('Live Hero Tiers',
+              _buildDashboardCard(
+                  'Live Hero Tiers',
                   '${_heroes.where((hero) => hero['tier'] != null).length}',
                   Icons.leaderboard,
                   AppTheme.successColor),
               const SizedBox(width: 16),
-              _buildDashboardCard(
-                  'Announcements',
-                  '${_announcements.length}',
-                  Icons.campaign,
-                  AppTheme.warningColor),
+              _buildDashboardCard('Announcements', '${_announcements.length}',
+                  Icons.campaign, AppTheme.warningColor),
             ],
           ),
           const SizedBox(height: 24),
-          Text('Quick Actions',
-              style: Theme.of(context).textTheme.titleMedium),
+          Text('Quick Actions', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 12),
           Wrap(
             spacing: 12,
@@ -418,8 +423,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                   children: [
                     CircleAvatar(
                       radius: 16,
-                      backgroundColor:
-                          _roleColor(role).withValues(alpha: 0.2),
+                      backgroundColor: _roleColor(role).withValues(alpha: 0.2),
                       child: Text(username[0].toUpperCase(),
                           style: TextStyle(
                               color: _roleColor(role),
@@ -454,7 +458,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                       const SizedBox(width: 12),
                       PopupMenuButton<String>(
                         onSelected: (value) async {
-                          if (value == 'admin' || value == 'moderator' || value == 'user') {
+                          if (value == 'admin' ||
+                              value == 'moderator' ||
+                              value == 'user') {
                             await AuthService.updateUserRole(userId, value);
                             _loadData();
                           } else if (value == 'delete') {
@@ -463,13 +469,18 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                           }
                         },
                         itemBuilder: (context) => [
-                          const PopupMenuItem(value: 'admin', child: Text('Make Admin')),
-                          const PopupMenuItem(value: 'moderator', child: Text('Make Moderator')),
-                          const PopupMenuItem(value: 'user', child: Text('Make User')),
+                          const PopupMenuItem(
+                              value: 'admin', child: Text('Make Admin')),
+                          const PopupMenuItem(
+                              value: 'moderator',
+                              child: Text('Make Moderator')),
+                          const PopupMenuItem(
+                              value: 'user', child: Text('Make User')),
                           const PopupMenuItem(
                               value: 'delete',
                               child: Text('Delete User',
-                                  style: TextStyle(color: AppTheme.errorColor))),
+                                  style:
+                                      TextStyle(color: AppTheme.errorColor))),
                         ],
                         child: const Icon(Icons.more_vert,
                             color: AppTheme.textSecondary),
@@ -533,7 +544,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                             height: 60,
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(12),
-                              color: _tierChipColor(tier).withValues(alpha: 0.1),
+                              color:
+                                  _tierChipColor(tier).withValues(alpha: 0.1),
                             ),
                             child: iconUrl.toString().isNotEmpty
                                 ? ClipRRect(
@@ -570,7 +582,10 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                           style: Theme.of(context).textTheme.titleSmall,
                           maxLines: 1),
                       Text(heroType.toString().toUpperCase(),
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 9)),
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(fontSize: 9)),
                       Text('${winRate.toStringAsFixed(1)}% WR',
                           style: TextStyle(
                               color: winRate >= 50
@@ -596,7 +611,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
         children: [
           Row(
             children: [
-              const Icon(Icons.campaign, color: AppTheme.primaryColor, size: 24),
+              const Icon(Icons.campaign,
+                  color: AppTheme.primaryColor, size: 24),
               const SizedBox(width: 12),
               const Text('Site Announcements',
                   style: TextStyle(
@@ -618,7 +634,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           const SizedBox(height: 8),
           Text(
             'Create and manage announcements displayed at the top of the site.',
-            style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 13),
+            style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.5), fontSize: 13),
           ),
           const SizedBox(height: 24),
           if (_announcements.isEmpty)
@@ -744,7 +761,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           ),
           const SizedBox(height: 12),
           Text(message,
-              style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.5)),
+              style: const TextStyle(
+                  color: Colors.white, fontSize: 14, height: 1.5)),
           const SizedBox(height: 8),
           Text('Created by $createdBy • ${_formatDate(createdAt)}',
               style: TextStyle(
@@ -782,7 +800,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
               children: [
                 Text('Type',
                     style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.7), fontSize: 12)),
+                        color: Colors.white.withValues(alpha: 0.7),
+                        fontSize: 12)),
                 const SizedBox(height: 8),
                 Row(
                   children: ['info', 'warning', 'error', 'success'].map((t) {
@@ -821,7 +840,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                 const SizedBox(height: 16),
                 Text('Message',
                     style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.7), fontSize: 12)),
+                        color: Colors.white.withValues(alpha: 0.7),
+                        fontSize: 12)),
                 const SizedBox(height: 8),
                 TextField(
                   controller: messageController,
@@ -829,8 +849,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                   style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
                     hintText: 'Enter announcement message...',
-                    hintStyle: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.3)),
+                    hintStyle:
+                        TextStyle(color: Colors.white.withValues(alpha: 0.3)),
                     filled: true,
                     fillColor: AppTheme.surfaceColorLight,
                     border: OutlineInputBorder(
@@ -856,8 +876,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
               },
               style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.primaryColor),
-              child: const Text('Create',
-                  style: TextStyle(color: Colors.white)),
+              child:
+                  const Text('Create', style: TextStyle(color: Colors.white)),
             ),
           ],
         ),
@@ -885,7 +905,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
               children: [
                 Text('Type',
                     style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.7), fontSize: 12)),
+                        color: Colors.white.withValues(alpha: 0.7),
+                        fontSize: 12)),
                 const SizedBox(height: 8),
                 Row(
                   children: ['info', 'warning', 'error', 'success'].map((t) {
@@ -924,7 +945,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                 const SizedBox(height: 16),
                 Text('Message',
                     style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.7), fontSize: 12)),
+                        color: Colors.white.withValues(alpha: 0.7),
+                        fontSize: 12)),
                 const SizedBox(height: 8),
                 TextField(
                   controller: messageController,
@@ -932,8 +954,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                   style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
                     hintText: 'Enter announcement message...',
-                    hintStyle: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.3)),
+                    hintStyle:
+                        TextStyle(color: Colors.white.withValues(alpha: 0.3)),
                     filled: true,
                     fillColor: AppTheme.surfaceColorLight,
                     border: OutlineInputBorder(
@@ -977,7 +999,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
         backgroundColor: AppTheme.surfaceColor,
         title: const Text('Delete Announcement',
             style: TextStyle(color: Colors.white)),
-        content: const Text('Are you sure you want to delete this announcement?',
+        content: const Text(
+            'Are you sure you want to delete this announcement?',
             style: TextStyle(color: AppTheme.textSecondary)),
         actions: [
           TextButton(
@@ -990,8 +1013,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
               if (ctx.mounted) Navigator.pop(ctx);
               _loadData();
             },
-            style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.errorColor),
+            style:
+                ElevatedButton.styleFrom(backgroundColor: AppTheme.errorColor),
             child: const Text('Delete', style: TextStyle(color: Colors.white)),
           ),
         ],

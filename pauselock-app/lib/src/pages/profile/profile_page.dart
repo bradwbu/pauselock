@@ -21,7 +21,12 @@ class _ProfilePageState extends State<ProfilePage> {
   String? _error;
   int _selectedTab = 0;
 
-  static const List<String> _tabs = ['OVERVIEW', 'HEROES', 'MATCHES', 'SETTINGS'];
+  static const List<String> _tabs = [
+    'OVERVIEW',
+    'HEROES',
+    'MATCHES',
+    'SETTINGS'
+  ];
 
   @override
   void initState() {
@@ -76,7 +81,8 @@ class _ProfilePageState extends State<ProfilePage> {
     if (_isLoading) {
       return const Scaffold(
         backgroundColor: AppTheme.backgroundColor,
-        body: Center(child: CircularProgressIndicator(color: AppTheme.highlightColor)),
+        body: Center(
+            child: CircularProgressIndicator(color: AppTheme.highlightColor)),
       );
     }
     if (_error != null) return _buildErrorState();
@@ -131,7 +137,9 @@ class _ProfilePageState extends State<ProfilePage> {
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Text(
-                          playerName.isNotEmpty ? playerName : (username.isNotEmpty ? username : 'Guest'),
+                          playerName.isNotEmpty
+                              ? playerName
+                              : (username.isNotEmpty ? username : 'Guest'),
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 22,
@@ -152,9 +160,13 @@ class _ProfilePageState extends State<ProfilePage> {
                           width: 28,
                           height: 28,
                           decoration: BoxDecoration(
-                            color: AppTheme.primaryColor.withValues(alpha: 0.18),
+                            color:
+                                AppTheme.primaryColor.withValues(alpha: 0.18),
                             borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.5), width: 1),
+                            border: Border.all(
+                                color: AppTheme.primaryColor
+                                    .withValues(alpha: 0.5),
+                                width: 1),
                           ),
                           child: Center(
                             child: Text(
@@ -182,7 +194,8 @@ class _ProfilePageState extends State<ProfilePage> {
                             if (_playerStats != null)
                               Text(
                                 '$wins W  /  $losses L',
-                                style: const TextStyle(color: AppTheme.textMuted, fontSize: 10),
+                                style: const TextStyle(
+                                    color: AppTheme.textMuted, fontSize: 10),
                               ),
                           ],
                         ),
@@ -201,17 +214,19 @@ class _ProfilePageState extends State<ProfilePage> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        _buildHeaderStatCluster('WIN RATE', '${winRate.round()}%', AppTheme.highlightColor),
+                        _buildHeaderStatCluster('WIN RATE',
+                            '${winRate.round()}%', AppTheme.highlightColor),
                         const SizedBox(height: 10),
-                        _buildHeaderStatCluster('KDA', kda, AppTheme.accentColor),
+                        _buildHeaderStatCluster(
+                            'KDA', kda, AppTheme.accentColor),
                         const SizedBox(height: 10),
-                        _buildHeaderStatCluster('MATCHES', '$totalMatches', AppTheme.textSecondary),
+                        _buildHeaderStatCluster(
+                            'MATCHES', '$totalMatches', AppTheme.textSecondary),
                       ],
                     ),
                     const SizedBox(width: 24),
                     // Top heroes
-                    if (_favoriteHeroes.isNotEmpty)
-                      _buildTopHeroesPanel(),
+                    if (_favoriteHeroes.isNotEmpty) _buildTopHeroesPanel(),
                   ],
                 ),
             ],
@@ -258,7 +273,10 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
               child: Text(
                 rankLabel,
-                style: const TextStyle(color: Colors.black, fontSize: 9, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                    color: Colors.black,
+                    fontSize: 9,
+                    fontWeight: FontWeight.bold),
               ),
             ),
           ),
@@ -278,10 +296,12 @@ class _ProfilePageState extends State<ProfilePage> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: (isAdmin ? AppTheme.errorColor : AppTheme.primaryColor).withValues(alpha: 0.18),
+        color: (isAdmin ? AppTheme.errorColor : AppTheme.primaryColor)
+            .withValues(alpha: 0.18),
         borderRadius: BorderRadius.circular(3),
         border: Border.all(
-          color: (isAdmin ? AppTheme.errorColor : AppTheme.primaryColor).withValues(alpha: 0.5),
+          color: (isAdmin ? AppTheme.errorColor : AppTheme.primaryColor)
+              .withValues(alpha: 0.5),
           width: 1,
         ),
       ),
@@ -301,9 +321,10 @@ class _ProfilePageState extends State<ProfilePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-          Text(
+        Text(
           label,
-          style: const TextStyle(color: AppTheme.textMuted, fontSize: 9, letterSpacing: 0.8),
+          style: const TextStyle(
+              color: AppTheme.textMuted, fontSize: 9, letterSpacing: 0.8),
         ),
         Text(
           value,
@@ -324,7 +345,8 @@ class _ProfilePageState extends State<ProfilePage> {
       children: [
         const Text(
           'TOP HEROES',
-          style: TextStyle(color: AppTheme.textMuted, fontSize: 9, letterSpacing: 1),
+          style: TextStyle(
+              color: AppTheme.textMuted, fontSize: 9, letterSpacing: 1),
         ),
         const SizedBox(height: 4),
         ..._favoriteHeroes.take(3).map((hero) => Padding(
@@ -342,7 +364,8 @@ class _ProfilePageState extends State<ProfilePage> {
                         width: 26,
                         height: 26,
                         color: AppTheme.surfaceColorMedium,
-                        child: const Icon(Icons.person, size: 14, color: Colors.white38),
+                        child: const Icon(Icons.person,
+                            size: 14, color: Colors.white38),
                       ),
                     ),
                   ),
@@ -352,12 +375,16 @@ class _ProfilePageState extends State<ProfilePage> {
                     children: [
                       Text(
                         hero['name']?.toString() ?? '',
-                        style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600),
                       ),
-                       const Text(
-                         'Favorite',
-                         style: TextStyle(color: AppTheme.textMuted, fontSize: 9),
-                       ),
+                      const Text(
+                        'Favorite',
+                        style:
+                            TextStyle(color: AppTheme.textMuted, fontSize: 9),
+                      ),
                     ],
                   ),
                 ],
@@ -384,11 +411,14 @@ class _ProfilePageState extends State<ProfilePage> {
                   onTap: () => setState(() => _selectedTab = i),
                   child: Container(
                     margin: const EdgeInsets.only(right: 2),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 12),
                     decoration: BoxDecoration(
                       border: Border(
                         bottom: BorderSide(
-                          color: isActive ? AppTheme.highlightColor : Colors.transparent,
+                          color: isActive
+                              ? AppTheme.highlightColor
+                              : Colors.transparent,
                           width: 2,
                         ),
                       ),
@@ -396,9 +426,12 @@ class _ProfilePageState extends State<ProfilePage> {
                     child: Text(
                       _tabs[i],
                       style: TextStyle(
-                        color: isActive ? AppTheme.highlightColor : AppTheme.textSecondary,
+                        color: isActive
+                            ? AppTheme.highlightColor
+                            : AppTheme.textSecondary,
                         fontSize: 12,
-                        fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                        fontWeight:
+                            isActive ? FontWeight.w700 : FontWeight.w500,
                         letterSpacing: 0.8,
                       ),
                     ),
@@ -416,11 +449,16 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Widget _buildTabContent() {
     switch (_selectedTab) {
-      case 0: return _buildOverviewTab();
-      case 1: return _buildHeroesTab();
-      case 2: return _buildMatchesTab();
-      case 3: return _buildSettingsTab();
-      default: return _buildOverviewTab();
+      case 0:
+        return _buildOverviewTab();
+      case 1:
+        return _buildHeroesTab();
+      case 2:
+        return _buildMatchesTab();
+      case 3:
+        return _buildSettingsTab();
+      default:
+        return _buildOverviewTab();
     }
   }
 
@@ -465,11 +503,20 @@ class _ProfilePageState extends State<ProfilePage> {
         if (_playerStats != null) ...[
           Row(
             children: [
-              Expanded(child: _buildBigStatCard('WIN RATE', '${winRate.round()}%', '$wins W — $losses L', AppTheme.highlightColor)),
+              Expanded(
+                  child: _buildBigStatCard('WIN RATE', '${winRate.round()}%',
+                      '$wins W — $losses L', AppTheme.highlightColor)),
               const SizedBox(width: 8),
-              Expanded(child: _buildBigStatCard('KDA RATIO', kda, 'Kills / Deaths / Assists', AppTheme.accentColor)),
+              Expanded(
+                  child: _buildBigStatCard('KDA RATIO', kda,
+                      'Kills / Deaths / Assists', AppTheme.accentColor)),
               const SizedBox(width: 8),
-              Expanded(child: _buildBigStatCard('RANK', _getRankName(rank), rank > 0 ? 'Tier $rank' : 'Unranked', AppTheme.primaryColor)),
+              Expanded(
+                  child: _buildBigStatCard(
+                      'RANK',
+                      _getRankName(rank),
+                      rank > 0 ? 'Tier $rank' : 'Unranked',
+                      AppTheme.primaryColor)),
             ],
           ),
           const SizedBox(height: 12),
@@ -480,20 +527,32 @@ class _ProfilePageState extends State<ProfilePage> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: _buildStatsPanel('MATCHES', [
-                _statEntry('Total Matches', '${_playerStats!['totalMatches'] ?? 0}'),
-                _statEntry('Wins', '${_playerStats!['wins'] ?? 0}', AppTheme.highlightColor),
-                _statEntry('Losses', '${_playerStats!['losses'] ?? 0}', AppTheme.errorColor),
-                _statEntry('Win Rate', '${winRate.round()}%', winRate >= 50 ? AppTheme.highlightColor : AppTheme.errorColor),
+              Expanded(
+                  child: _buildStatsPanel('MATCHES', [
+                _statEntry(
+                    'Total Matches', '${_playerStats!['totalMatches'] ?? 0}'),
+                _statEntry('Wins', '${_playerStats!['wins'] ?? 0}',
+                    AppTheme.highlightColor),
+                _statEntry('Losses', '${_playerStats!['losses'] ?? 0}',
+                    AppTheme.errorColor),
+                _statEntry(
+                    'Win Rate',
+                    '${winRate.round()}%',
+                    winRate >= 50
+                        ? AppTheme.highlightColor
+                        : AppTheme.errorColor),
               ])),
               const SizedBox(width: 8),
-              Expanded(child: _buildStatsPanel('COMBAT', [
+              Expanded(
+                  child: _buildStatsPanel('COMBAT', [
                 _statEntry('KDA', kda, AppTheme.accentColor),
                 _statEntry('Rank', _getRankName(rank), AppTheme.primaryColor),
                 if (_playerStats!['badgeLevel'] != null)
-                  _statEntry('Badge Level', '${_playerStats!['badgeLevel']}', AppTheme.warningColor),
+                  _statEntry('Badge Level', '${_playerStats!['badgeLevel']}',
+                      AppTheme.warningColor),
                 if (_playerStats!['hoursPlayed'] != null)
-                  _statEntry('Hours Played', '${_playerStats!['hoursPlayed']}h', AppTheme.textSecondary),
+                  _statEntry('Hours Played', '${_playerStats!['hoursPlayed']}h',
+                      AppTheme.textSecondary),
               ])),
             ],
           ),
@@ -512,7 +571,8 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildBigStatCard(String label, String value, String subtitle, Color color) {
+  Widget _buildBigStatCard(
+      String label, String value, String subtitle, Color color) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       decoration: BoxDecoration(
@@ -525,12 +585,20 @@ class _ProfilePageState extends State<ProfilePage> {
         children: [
           Text(
             label,
-            style: const TextStyle(color: AppTheme.textMuted, fontSize: 9, letterSpacing: 1, fontWeight: FontWeight.w600),
+            style: const TextStyle(
+                color: AppTheme.textMuted,
+                fontSize: 9,
+                letterSpacing: 1,
+                fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 4),
           Text(
             value,
-            style: TextStyle(color: color, fontSize: 26, fontWeight: FontWeight.w800, height: 1),
+            style: TextStyle(
+                color: color,
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+                height: 1),
           ),
           const SizedBox(height: 3),
           Text(
@@ -555,7 +623,11 @@ class _ProfilePageState extends State<ProfilePage> {
         children: [
           Text(
             title,
-            style: const TextStyle(color: AppTheme.highlightColor, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.8),
+            style: const TextStyle(
+                color: AppTheme.highlightColor,
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8),
           ),
           const SizedBox(height: 10),
           ...rows,
@@ -570,8 +642,14 @@ class _ProfilePageState extends State<ProfilePage> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
-          Text(value, style: TextStyle(color: valueColor ?? Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+          Text(label,
+              style:
+                  const TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
+          Text(value,
+              style: TextStyle(
+                  color: valueColor ?? Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600)),
         ],
       ),
     );
@@ -591,7 +669,8 @@ class _ProfilePageState extends State<ProfilePage> {
           const SizedBox(height: 12),
           const Text(
             'No Steam account linked',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 14),
+            style: TextStyle(
+                color: Colors.white, fontWeight: FontWeight.w600, fontSize: 14),
           ),
           const SizedBox(height: 4),
           const Text(
@@ -606,7 +685,8 @@ class _ProfilePageState extends State<ProfilePage> {
               backgroundColor: AppTheme.highlightColor,
               foregroundColor: Colors.black,
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
-              textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+              textStyle:
+                  const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
             ),
             child: const Text('LINK STEAM ACCOUNT'),
           ),
@@ -629,10 +709,17 @@ class _ProfilePageState extends State<ProfilePage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('SAVED BUILDS', style: TextStyle(color: AppTheme.highlightColor, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
+              const Text('SAVED BUILDS',
+                  style: TextStyle(
+                      color: AppTheme.highlightColor,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.8)),
               GestureDetector(
                 onTap: () => context.go('/builds'),
-                child: const Text('Browse all', style: TextStyle(color: AppTheme.accentColor, fontSize: 10)),
+                child: const Text('Browse all',
+                    style:
+                        TextStyle(color: AppTheme.accentColor, fontSize: 10)),
               ),
             ],
           ),
@@ -655,14 +742,21 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
         child: Row(
           children: [
-            const Icon(Icons.construction, color: AppTheme.primaryColor, size: 14),
+            const Icon(Icons.construction,
+                color: AppTheme.primaryColor, size: 14),
             const SizedBox(width: 8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(build['buildName']?.toString() ?? '', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500)),
-                  Text(build['heroName']?.toString() ?? '', style: const TextStyle(color: AppTheme.textMuted, fontSize: 10)),
+                  Text(build['buildName']?.toString() ?? '',
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500)),
+                  Text(build['heroName']?.toString() ?? '',
+                      style: const TextStyle(
+                          color: AppTheme.textMuted, fontSize: 10)),
                 ],
               ),
             ),
@@ -671,7 +765,8 @@ class _ProfilePageState extends State<ProfilePage> {
                 await LocalStorageService.removeFavoriteBuild(build['id']);
                 _loadProfile();
               },
-              child: const Icon(Icons.close, size: 12, color: AppTheme.textMuted),
+              child:
+                  const Icon(Icons.close, size: 12, color: AppTheme.textMuted),
             ),
           ],
         ),
@@ -709,11 +804,18 @@ class _ProfilePageState extends State<ProfilePage> {
           Column(
             children: [
               if (_accountId != null)
-                _buildActionTile(Icons.bar_chart, 'Full Stats', 'Match history & analytics', () => context.go('/stats/$_accountId')),
-              _buildActionTile(Icons.person_outline, 'Edit Profile', 'Update name and email', () => context.go('/account')),
-              _buildActionTile(Icons.link, 'Steam Link', 'Manage Steam connection', () => context.go('/account')),
+                _buildActionTile(
+                    Icons.bar_chart,
+                    'Full Stats',
+                    'Match history & analytics',
+                    () => context.go('/stats/$_accountId')),
+              _buildActionTile(Icons.person_outline, 'Edit Profile',
+                  'Update name and email', () => context.go('/account')),
+              _buildActionTile(Icons.link, 'Steam Link',
+                  'Manage Steam connection', () => context.go('/account')),
               if (AuthService.isAdmin)
-                _buildActionTile(Icons.admin_panel_settings, 'Admin Panel', 'Manage site content', () => context.go('/admin')),
+                _buildActionTile(Icons.admin_panel_settings, 'Admin Panel',
+                    'Manage site content', () => context.go('/admin')),
             ],
           ),
         ),
@@ -733,7 +835,12 @@ class _ProfilePageState extends State<ProfilePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(color: AppTheme.highlightColor, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
+          Text(title,
+              style: const TextStyle(
+                  color: AppTheme.highlightColor,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8)),
           const SizedBox(height: 10),
           child,
         ],
@@ -757,7 +864,8 @@ class _ProfilePageState extends State<ProfilePage> {
                 width: 30,
                 height: 30,
                 color: AppTheme.surfaceColorMedium,
-                child: const Icon(Icons.person, size: 16, color: Colors.white38),
+                child:
+                    const Icon(Icons.person, size: 16, color: Colors.white38),
               ),
             ),
           ),
@@ -765,7 +873,8 @@ class _ProfilePageState extends State<ProfilePage> {
           Expanded(
             child: Text(
               hero['name']?.toString() ?? '',
-              style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11),
+              style:
+                  const TextStyle(color: AppTheme.textSecondary, fontSize: 11),
             ),
           ),
           GestureDetector(
@@ -780,7 +889,8 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildActionTile(IconData icon, String title, String subtitle, VoidCallback onTap) {
+  Widget _buildActionTile(
+      IconData icon, String title, String subtitle, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -798,12 +908,19 @@ class _ProfilePageState extends State<ProfilePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w500)),
-                  Text(subtitle, style: const TextStyle(color: AppTheme.textMuted, fontSize: 9)),
+                  Text(title,
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500)),
+                  Text(subtitle,
+                      style: const TextStyle(
+                          color: AppTheme.textMuted, fontSize: 9)),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: AppTheme.textMuted, size: 14),
+            const Icon(Icons.chevron_right,
+                color: AppTheme.textMuted, size: 14),
           ],
         ),
       ),
@@ -818,11 +935,17 @@ class _ProfilePageState extends State<ProfilePage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.people_outline, color: AppTheme.textMuted, size: 48),
+            const Icon(Icons.people_outline,
+                color: AppTheme.textMuted, size: 48),
             const SizedBox(height: 12),
-            const Text('No favorite heroes yet', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
+            const Text('No favorite heroes yet',
+                style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
-            const Text('Favorite heroes from the Heroes page.', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+            const Text('Favorite heroes from the Heroes page.',
+                style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () => context.go('/heroes'),
@@ -848,7 +971,12 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(width: 36),
               const Expanded(
                 flex: 3,
-                child: Text('HERO', style: TextStyle(color: AppTheme.textMuted, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
+                child: Text('HERO',
+                    style: TextStyle(
+                        color: AppTheme.textMuted,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8)),
               ),
               _tableHeader('WIN RATE', flex: 2),
               _tableHeader('GAMES', flex: 1),
@@ -862,7 +990,8 @@ class _ProfilePageState extends State<ProfilePage> {
           child: ListView.separated(
             padding: const EdgeInsets.symmetric(vertical: 4),
             itemCount: _favoriteHeroes.length,
-            separatorBuilder: (_, __) => Container(height: 1, color: AppTheme.borderColor.withValues(alpha: 0.4)),
+            separatorBuilder: (_, __) => Container(
+                height: 1, color: AppTheme.borderColor.withValues(alpha: 0.4)),
             itemBuilder: (context, index) {
               final hero = _favoriteHeroes[index];
               return _buildHeroTableRow(hero, index);
@@ -879,7 +1008,11 @@ class _ProfilePageState extends State<ProfilePage> {
       child: Text(
         label,
         textAlign: TextAlign.right,
-        style: const TextStyle(color: AppTheme.textMuted, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.8),
+        style: const TextStyle(
+            color: AppTheme.textMuted,
+            fontSize: 10,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.8),
       ),
     );
   }
@@ -888,7 +1021,9 @@ class _ProfilePageState extends State<ProfilePage> {
     return GestureDetector(
       onTap: () => context.go('/heroes/${hero['id']}'),
       child: Container(
-        color: index.isEven ? Colors.transparent : AppTheme.surfaceColor.withValues(alpha: 0.3),
+        color: index.isEven
+            ? Colors.transparent
+            : AppTheme.surfaceColor.withValues(alpha: 0.3),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(
           children: [
@@ -911,7 +1046,10 @@ class _ProfilePageState extends State<ProfilePage> {
               flex: 3,
               child: Text(
                 hero['name']?.toString() ?? '',
-                style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500),
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500),
               ),
             ),
             // Win rate placeholder
@@ -947,7 +1085,8 @@ class _ProfilePageState extends State<ProfilePage> {
                 await LocalStorageService.removeFavoriteHero(hero['id']);
                 _loadProfile();
               },
-              child: const Icon(Icons.close, size: 13, color: AppTheme.textMuted),
+              child:
+                  const Icon(Icons.close, size: 13, color: AppTheme.textMuted),
             ),
           ],
         ),
@@ -971,10 +1110,15 @@ class _ProfilePageState extends State<ProfilePage> {
                   shape: BoxShape.circle,
                   color: AppTheme.surfaceColorMedium,
                 ),
-                child: const Icon(Icons.link_off, color: AppTheme.textMuted, size: 32),
+                child: const Icon(Icons.link_off,
+                    color: AppTheme.textMuted, size: 32),
               ),
               const SizedBox(height: 16),
-              const Text('Steam account not linked', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+              const Text('Steam account not linked',
+                  style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
               const Text(
                 'Connect your Steam account to access your match history, hero stats, and performance analytics.',
@@ -989,8 +1133,10 @@ class _ProfilePageState extends State<ProfilePage> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.highlightColor,
                   foregroundColor: Colors.black,
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                  textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  textStyle: const TextStyle(
+                      fontWeight: FontWeight.w700, fontSize: 12),
                 ),
               ),
             ],
@@ -1009,18 +1155,28 @@ class _ProfilePageState extends State<ProfilePage> {
             decoration: BoxDecoration(
               color: AppTheme.cardColor,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: AppTheme.highlightColor.withValues(alpha: 0.3), width: 1),
+              border: Border.all(
+                  color: AppTheme.highlightColor.withValues(alpha: 0.3),
+                  width: 1),
             ),
             child: Row(
               children: [
-                const Icon(Icons.sports_esports, color: AppTheme.highlightColor, size: 28),
+                const Icon(Icons.sports_esports,
+                    color: AppTheme.highlightColor, size: 28),
                 const SizedBox(width: 14),
                 const Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Match History Available', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
-                      Text('View your full stats, match history, and performance data.', style: TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
+                      Text('Match History Available',
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14)),
+                      Text(
+                          'View your full stats, match history, and performance data.',
+                          style: TextStyle(
+                              color: AppTheme.textSecondary, fontSize: 11)),
                     ],
                   ),
                 ),
@@ -1030,8 +1186,10 @@ class _ProfilePageState extends State<ProfilePage> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.highlightColor,
                     foregroundColor: Colors.black,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                    textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 10),
+                    textStyle: const TextStyle(
+                        fontWeight: FontWeight.w700, fontSize: 11),
                   ),
                   child: const Text('VIEW STATS'),
                 ),
@@ -1042,11 +1200,26 @@ class _ProfilePageState extends State<ProfilePage> {
           // Shortcuts grid
           Row(
             children: [
-              Expanded(child: _buildMatchShortcut(Icons.bar_chart, 'Performance', 'Win rates & trends', () => context.go('/stats/$_accountId'))),
+              Expanded(
+                  child: _buildMatchShortcut(
+                      Icons.bar_chart,
+                      'Performance',
+                      'Win rates & trends',
+                      () => context.go('/stats/$_accountId'))),
               const SizedBox(width: 8),
-              Expanded(child: _buildMatchShortcut(Icons.people, 'Heroes', 'Hero-specific data', () => context.go('/stats/$_accountId'))),
+              Expanded(
+                  child: _buildMatchShortcut(
+                      Icons.people,
+                      'Heroes',
+                      'Hero-specific data',
+                      () => context.go('/stats/$_accountId'))),
               const SizedBox(width: 8),
-              Expanded(child: _buildMatchShortcut(Icons.history, 'History', 'Recent matches', () => context.go('/stats/$_accountId'))),
+              Expanded(
+                  child: _buildMatchShortcut(
+                      Icons.history,
+                      'History',
+                      'Recent matches',
+                      () => context.go('/stats/$_accountId'))),
             ],
           ),
         ],
@@ -1054,7 +1227,8 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildMatchShortcut(IconData icon, String title, String subtitle, VoidCallback onTap) {
+  Widget _buildMatchShortcut(
+      IconData icon, String title, String subtitle, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -1068,9 +1242,15 @@ class _ProfilePageState extends State<ProfilePage> {
           children: [
             Icon(icon, color: AppTheme.primaryColor, size: 22),
             const SizedBox(height: 8),
-            Text(title, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+            Text(title,
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600)),
             const SizedBox(height: 2),
-            Text(subtitle, style: const TextStyle(color: AppTheme.textMuted, fontSize: 10), textAlign: TextAlign.center),
+            Text(subtitle,
+                style: const TextStyle(color: AppTheme.textMuted, fontSize: 10),
+                textAlign: TextAlign.center),
           ],
         ),
       ),
@@ -1087,9 +1267,14 @@ class _ProfilePageState extends State<ProfilePage> {
           children: [
             const Icon(Icons.lock_outline, color: AppTheme.textMuted, size: 40),
             const SizedBox(height: 12),
-            const Text('Sign in to manage your account', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
+            const Text('Sign in to manage your account',
+                style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
-            const Text('Create an account to save builds and track your stats.', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+            const Text('Create an account to save builds and track your stats.',
+                style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () => context.go('/auth'),
@@ -1111,22 +1296,33 @@ class _ProfilePageState extends State<ProfilePage> {
         children: [
           // ── Account section ──────────────────────────────────────────────────
           _buildSettingsSection('ACCOUNT', [
-            _buildSettingsTile(Icons.person_outline, 'Edit Profile', 'Change display name and email', () => context.go('/account')),
-            _buildSettingsTile(Icons.lock_outline, 'Change Password', 'Update your password', () => context.go('/account')),
+            _buildSettingsTile(Icons.person_outline, 'Edit Profile',
+                'Change display name and email', () => context.go('/account')),
+            _buildSettingsTile(Icons.lock_outline, 'Change Password',
+                'Update your password', () => context.go('/account')),
           ]),
           const SizedBox(height: 12),
 
           // ── Game section ─────────────────────────────────────────────────────
           _buildSettingsSection('GAME', [
-            _buildSettingsTile(Icons.link, 'Steam Account', 'Link or unlink your Steam profile', () => context.go('/account')),
+            _buildSettingsTile(
+                Icons.link,
+                'Steam Account',
+                'Link or unlink your Steam profile',
+                () => context.go('/account')),
             if (_accountId != null)
-              _buildSettingsTile(Icons.bar_chart, 'My Stats', 'View full match history', () => context.go('/stats/$_accountId')),
+              _buildSettingsTile(
+                  Icons.bar_chart,
+                  'My Stats',
+                  'View full match history',
+                  () => context.go('/stats/$_accountId')),
           ]),
 
           if (AuthService.isAdmin) ...[
             const SizedBox(height: 12),
             _buildSettingsSection('ADMIN', [
-              _buildSettingsTile(Icons.admin_panel_settings, 'Admin Panel', 'Manage site content and users', () => context.go('/admin')),
+              _buildSettingsTile(Icons.admin_panel_settings, 'Admin Panel',
+                  'Manage site content and users', () => context.go('/admin')),
             ]),
           ],
 
@@ -1143,14 +1339,21 @@ class _ProfilePageState extends State<ProfilePage> {
               decoration: BoxDecoration(
                 color: AppTheme.errorColor.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppTheme.errorColor.withValues(alpha: 0.25), width: 1),
+                border: Border.all(
+                    color: AppTheme.errorColor.withValues(alpha: 0.25),
+                    width: 1),
               ),
               child: const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(Icons.logout, color: AppTheme.errorColor, size: 15),
                   SizedBox(width: 8),
-                  Text('SIGN OUT', style: TextStyle(color: AppTheme.errorColor, fontWeight: FontWeight.w700, fontSize: 12, letterSpacing: 0.8)),
+                  Text('SIGN OUT',
+                      style: TextStyle(
+                          color: AppTheme.errorColor,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                          letterSpacing: 0.8)),
                 ],
               ),
             ),
@@ -1168,7 +1371,11 @@ class _ProfilePageState extends State<ProfilePage> {
           padding: const EdgeInsets.only(left: 2, bottom: 6),
           child: Text(
             title,
-            style: const TextStyle(color: AppTheme.textMuted, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1),
+            style: const TextStyle(
+                color: AppTheme.textMuted,
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1),
           ),
         ),
         Container(
@@ -1178,20 +1385,26 @@ class _ProfilePageState extends State<ProfilePage> {
             border: Border.all(color: AppTheme.borderColor, width: 1),
           ),
           child: Column(
-            children: List.generate(tiles.length, (i) => Column(
-              children: [
-                tiles[i],
-                if (i < tiles.length - 1)
-                  const ColoredBox(color: AppTheme.borderColor, child: SizedBox(height: 1, width: double.infinity)),
-              ],
-            )),
+            children: List.generate(
+                tiles.length,
+                (i) => Column(
+                      children: [
+                        tiles[i],
+                        if (i < tiles.length - 1)
+                          const ColoredBox(
+                              color: AppTheme.borderColor,
+                              child:
+                                  SizedBox(height: 1, width: double.infinity)),
+                      ],
+                    )),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildSettingsTile(IconData icon, String title, String subtitle, VoidCallback onTap) {
+  Widget _buildSettingsTile(
+      IconData icon, String title, String subtitle, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
       child: Padding(
@@ -1204,12 +1417,19 @@ class _ProfilePageState extends State<ProfilePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13)),
-                  Text(subtitle, style: const TextStyle(color: AppTheme.textMuted, fontSize: 11)),
+                  Text(title,
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13)),
+                  Text(subtitle,
+                      style: const TextStyle(
+                          color: AppTheme.textMuted, fontSize: 11)),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: AppTheme.textMuted, size: 16),
+            const Icon(Icons.chevron_right,
+                color: AppTheme.textMuted, size: 16),
           ],
         ),
       ),
@@ -1220,9 +1440,16 @@ class _ProfilePageState extends State<ProfilePage> {
 
   String _getRankName(int rank) {
     const names = {
-      2: 'Initiate', 3: 'Seeker', 4: 'Alchemist',
-      5: 'Ritualist', 6: 'Emissary', 7: 'Archon',
-      8: 'Oracle', 9: 'Phantom', 10: 'Ascendant', 11: 'Eternus',
+      2: 'Initiate',
+      3: 'Seeker',
+      4: 'Alchemist',
+      5: 'Ritualist',
+      6: 'Emissary',
+      7: 'Archon',
+      8: 'Oracle',
+      9: 'Phantom',
+      10: 'Ascendant',
+      11: 'Eternus',
     };
     return names[rank] ?? 'Unranked';
   }
@@ -1234,15 +1461,24 @@ class _ProfilePageState extends State<ProfilePage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, color: AppTheme.errorColor, size: 40),
+            const Icon(Icons.error_outline,
+                color: AppTheme.errorColor, size: 40),
             const SizedBox(height: 12),
-            const Text('Failed to load profile', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 14)),
+            const Text('Failed to load profile',
+                style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14)),
             const SizedBox(height: 4),
-            Text(_error ?? '', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+            Text(_error ?? '',
+                style: const TextStyle(
+                    color: AppTheme.textSecondary, fontSize: 12)),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: _loadProfile,
-              style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryColor, foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryColor,
+                  foregroundColor: Colors.white),
               child: const Text('Retry'),
             ),
           ],

@@ -40,6 +40,14 @@ class AuthStore {
     }
   }
 
+  /// Unlike [read], corruption is never silently treated as an empty catalog.
+  dynamic readStrict(String name) {
+    if (memory != null) return memory![name];
+    final file = File('$directory${Platform.pathSeparator}$name.json');
+    if (!file.existsSync()) return null;
+    return jsonDecode(file.readAsStringSync());
+  }
+
   Future<void> write(String name, Object? value) {
     if (memory != null) {
       memory![name] = value;

@@ -71,7 +71,9 @@ class _StatsPageState extends State<StatsPage> {
       }
       final results = await PauselockClient.searchPlayers(query);
       if (!mounted) return;
-      if (results != null && results.isNotEmpty && _searchController.text.trim() == query) {
+      if (results != null &&
+          results.isNotEmpty &&
+          _searchController.text.trim() == query) {
         setState(() {
           _suggestions = results.take(5).toList();
           _isSearchingSuggestions = false;
@@ -97,8 +99,11 @@ class _StatsPageState extends State<StatsPage> {
                 floating: true,
                 backgroundColor: Colors.transparent,
                 title: ShaderMask(
-                  shaderCallback: (bounds) => AppTheme.primaryGradient.createShader(bounds),
-                  child: const Text('STATS', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  shaderCallback: (bounds) =>
+                      AppTheme.primaryGradient.createShader(bounds),
+                  child: const Text('STATS',
+                      style: TextStyle(
+                          color: Colors.white, fontWeight: FontWeight.bold)),
                 ),
                 actions: [
                   IconButton(
@@ -124,7 +129,8 @@ class _StatsPageState extends State<StatsPage> {
   }
 
   Widget _buildSearchSection(BuildContext context) {
-    final showClear = _searchController.text.isNotEmpty || _suggestions.isNotEmpty;
+    final showClear =
+        _searchController.text.isNotEmpty || _suggestions.isNotEmpty;
     return Container(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -139,10 +145,12 @@ class _StatsPageState extends State<StatsPage> {
                   focusNode: _focusNode,
                   decoration: InputDecoration(
                     hintText: 'Search player name or enter Steam ID...',
-                    prefixIcon: const Icon(Icons.search, color: AppTheme.textSecondary),
+                    prefixIcon:
+                        const Icon(Icons.search, color: AppTheme.textSecondary),
                     suffixIcon: showClear
                         ? IconButton(
-                            icon: const Icon(Icons.close, color: AppTheme.textSecondary),
+                            icon: const Icon(Icons.close,
+                                color: AppTheme.textSecondary),
                             onPressed: () {
                               _searchController.clear();
                               setState(() {
@@ -161,7 +169,11 @@ class _StatsPageState extends State<StatsPage> {
                 ElevatedButton(
                   onPressed: _searchPlayer,
                   child: _isLoading
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white))
                       : const Text('Search Player'),
                 ),
               ],
@@ -176,7 +188,8 @@ class _StatsPageState extends State<StatsPage> {
                 child: SizedBox(
                   width: 16,
                   height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.primaryColor),
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: AppTheme.primaryColor),
                 ),
               ),
             ),
@@ -204,10 +217,12 @@ class _StatsPageState extends State<StatsPage> {
                       _loadPlayer(accountId);
                     },
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 10),
                       decoration: BoxDecoration(
                         border: Border(
-                          bottom: BorderSide(color: Colors.white.withValues(alpha: 0.05)),
+                          bottom: BorderSide(
+                              color: Colors.white.withValues(alpha: 0.05)),
                         ),
                       ),
                       child: Row(
@@ -215,9 +230,12 @@ class _StatsPageState extends State<StatsPage> {
                           CircleAvatar(
                             radius: 16,
                             backgroundColor: AppTheme.surfaceColorLight,
-                            backgroundImage: avatarUrl.isNotEmpty ? NetworkImage(avatarUrl) : null,
+                            backgroundImage: avatarUrl.isNotEmpty
+                                ? NetworkImage(avatarUrl)
+                                : null,
                             child: avatarUrl.isEmpty
-                                ? const Icon(Icons.person, color: AppTheme.textSecondary, size: 16)
+                                ? const Icon(Icons.person,
+                                    color: AppTheme.textSecondary, size: 16)
                                 : null,
                           ),
                           const SizedBox(width: 10),
@@ -226,11 +244,13 @@ class _StatsPageState extends State<StatsPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(name,
-                                    style: Theme.of(context).textTheme.bodyMedium,
+                                    style:
+                                        Theme.of(context).textTheme.bodyMedium,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis),
                                 Text('Steam ID: $accountId',
-                                    style: Theme.of(context).textTheme.bodySmall),
+                                    style:
+                                        Theme.of(context).textTheme.bodySmall),
                               ],
                             ),
                           ),
@@ -276,10 +296,12 @@ class _StatsPageState extends State<StatsPage> {
                   _loadPlayer(accountId);
                 },
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   decoration: BoxDecoration(
                     border: Border(
-                      bottom: BorderSide(color: Colors.white.withValues(alpha: 0.05)),
+                      bottom: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.05)),
                     ),
                   ),
                   child: Row(
@@ -287,9 +309,12 @@ class _StatsPageState extends State<StatsPage> {
                       CircleAvatar(
                         radius: 20,
                         backgroundColor: AppTheme.surfaceColorLight,
-                        backgroundImage: avatarUrl.isNotEmpty ? NetworkImage(avatarUrl) : null,
+                        backgroundImage: avatarUrl.isNotEmpty
+                            ? NetworkImage(avatarUrl)
+                            : null,
                         child: avatarUrl.isEmpty
-                            ? const Icon(Icons.person, color: AppTheme.textSecondary, size: 20)
+                            ? const Icon(Icons.person,
+                                color: AppTheme.textSecondary, size: 20)
                             : null,
                       ),
                       const SizedBox(width: 12),
@@ -297,12 +322,15 @@ class _StatsPageState extends State<StatsPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(name, style: Theme.of(context).textTheme.bodyLarge),
-                            Text('Steam ID: $accountId', style: Theme.of(context).textTheme.bodySmall),
+                            Text(name,
+                                style: Theme.of(context).textTheme.bodyLarge),
+                            Text('Steam ID: $accountId',
+                                style: Theme.of(context).textTheme.bodySmall),
                           ],
                         ),
                       ),
-                      const Icon(Icons.chevron_right, color: AppTheme.textSecondary),
+                      const Icon(Icons.chevron_right,
+                          color: AppTheme.textSecondary),
                     ],
                   ),
                 ),
@@ -318,7 +346,10 @@ class _StatsPageState extends State<StatsPage> {
     final results = await Future.wait([
       PauselockClient.getPlayerStats(accountId),
       PauselockClient.getPlayerMatches(accountId, limit: 10),
-      if (_heroMap.isEmpty) PauselockClient.getAllHeroes() else Future.value(null),
+      if (_heroMap.isEmpty)
+        PauselockClient.getAllHeroes()
+      else
+        Future.value(null),
     ]);
 
     final data = results[0] as Map<String, dynamic>?;
@@ -374,7 +405,9 @@ class _StatsPageState extends State<StatsPage> {
                   height: 80,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.3), width: 2),
+                    border: Border.all(
+                        color: AppTheme.primaryColor.withValues(alpha: 0.3),
+                        width: 2),
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(14),
@@ -389,7 +422,8 @@ class _StatsPageState extends State<StatsPage> {
                                 gradient: AppTheme.primaryGradient,
                                 borderRadius: BorderRadius.circular(14),
                               ),
-                              child: const Icon(Icons.person, size: 40, color: Colors.white),
+                              child: const Icon(Icons.person,
+                                  size: 40, color: Colors.white),
                             ),
                           )
                         : Container(
@@ -397,7 +431,8 @@ class _StatsPageState extends State<StatsPage> {
                               gradient: AppTheme.primaryGradient,
                               borderRadius: BorderRadius.circular(14),
                             ),
-                            child: const Icon(Icons.person, size: 40, color: Colors.white),
+                            child: const Icon(Icons.person,
+                                size: 40, color: Colors.white),
                           ),
                   ),
                 ),
@@ -406,18 +441,24 @@ class _StatsPageState extends State<StatsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(name, style: Theme.of(context).textTheme.headlineSmall),
-                      Text('Steam ID: $accountId', style: Theme.of(context).textTheme.bodySmall),
+                      Text(name,
+                          style: Theme.of(context).textTheme.headlineSmall),
+                      Text('Steam ID: $accountId',
+                          style: Theme.of(context).textTheme.bodySmall),
                     ],
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   decoration: BoxDecoration(
                     color: AppTheme.primaryColor.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: Text('Rank: $rankLabel', style: const TextStyle(color: AppTheme.primaryColor, fontWeight: FontWeight.bold)),
+                  child: Text('Rank: $rankLabel',
+                      style: const TextStyle(
+                          color: AppTheme.primaryColor,
+                          fontWeight: FontWeight.bold)),
                 ),
               ],
             ),
@@ -426,9 +467,12 @@ class _StatsPageState extends State<StatsPage> {
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
                 _buildStatItem('MMR', '$mmr', AppTheme.primaryColor),
-                _buildStatItem('Win Rate', '${winRate.toStringAsFixed(1)}%', AppTheme.successColor),
-                _buildStatItem('Matches', '$totalMatches', AppTheme.textSecondary),
-                _buildStatItem('K/D/A', kda.toStringAsFixed(1), AppTheme.accentColor),
+                _buildStatItem('Win Rate', '${winRate.toStringAsFixed(1)}%',
+                    AppTheme.successColor),
+                _buildStatItem(
+                    'Matches', '$totalMatches', AppTheme.textSecondary),
+                _buildStatItem(
+                    'K/D/A', kda.toStringAsFixed(1), AppTheme.accentColor),
               ],
             ),
           ],
@@ -440,7 +484,9 @@ class _StatsPageState extends State<StatsPage> {
   Widget _buildStatItem(String label, String value, Color color) {
     return Column(
       children: [
-        Text(value, style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: color)),
+        Text(value,
+            style: TextStyle(
+                fontSize: 24, fontWeight: FontWeight.bold, color: color)),
         const SizedBox(height: 4),
         Text(label, style: Theme.of(context).textTheme.bodySmall),
       ],
@@ -449,7 +495,9 @@ class _StatsPageState extends State<StatsPage> {
 
   Widget _buildTopHeroes(BuildContext context) {
     if (_playerData == null) return const SizedBox.shrink();
-    final topHeroes = (_playerData!['topHeroes'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+    final topHeroes =
+        (_playerData!['topHeroes'] as List?)?.cast<Map<String, dynamic>>() ??
+            [];
     if (topHeroes.isEmpty) return const SizedBox.shrink();
 
     return Container(
@@ -461,7 +509,8 @@ class _StatsPageState extends State<StatsPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('MOST PLAYED HEROES', style: Theme.of(context).textTheme.titleLarge),
+            Text('MOST PLAYED HEROES',
+                style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 16),
             Row(
               children: topHeroes.map((hero) {
@@ -493,9 +542,11 @@ class _StatsPageState extends State<StatsPage> {
                                       errorBuilder: (_, __, ___) => Container(
                                         decoration: BoxDecoration(
                                           gradient: AppTheme.primaryGradient,
-                                          borderRadius: BorderRadius.circular(12),
+                                          borderRadius:
+                                              BorderRadius.circular(12),
                                         ),
-                                        child: const Icon(Icons.person, color: Colors.white),
+                                        child: const Icon(Icons.person,
+                                            color: Colors.white),
                                       ),
                                     )
                                   : Container(
@@ -503,7 +554,8 @@ class _StatsPageState extends State<StatsPage> {
                                         gradient: AppTheme.primaryGradient,
                                         borderRadius: BorderRadius.circular(12),
                                       ),
-                                      child: const Icon(Icons.person, color: Colors.white),
+                                      child: const Icon(Icons.person,
+                                          color: Colors.white),
                                     ),
                             ),
                           ),
@@ -570,11 +622,20 @@ class _StatsPageState extends State<StatsPage> {
             const SizedBox(height: 12),
             Row(
               children: [
-                Expanded(child: _buildMiniStat('Wins', '$wins', Icons.check_circle, AppTheme.successColor)),
+                Expanded(
+                    child: _buildMiniStat('Wins', '$wins', Icons.check_circle,
+                        AppTheme.successColor)),
                 const SizedBox(width: 12),
-                Expanded(child: _buildMiniStat('Losses', '$losses', Icons.cancel, AppTheme.errorColor)),
+                Expanded(
+                    child: _buildMiniStat('Losses', '$losses', Icons.cancel,
+                        AppTheme.errorColor)),
                 const SizedBox(width: 12),
-                Expanded(child: _buildMiniStat('Win Rate', '${winRate.toStringAsFixed(1)}%', Icons.trending_up, AppTheme.primaryColor)),
+                Expanded(
+                    child: _buildMiniStat(
+                        'Win Rate',
+                        '${winRate.toStringAsFixed(1)}%',
+                        Icons.trending_up,
+                        AppTheme.primaryColor)),
               ],
             ),
           ],
@@ -592,14 +653,19 @@ class _StatsPageState extends State<StatsPage> {
         children: [
           Text(title, style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 8),
-          Text(rank, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: AppTheme.primaryColor)),
+          Text(rank,
+              style: Theme.of(context)
+                  .textTheme
+                  .titleMedium
+                  ?.copyWith(color: AppTheme.primaryColor)),
           Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
         ],
       ),
     );
   }
 
-  Widget _buildMiniStat(String label, String value, IconData icon, Color color) {
+  Widget _buildMiniStat(
+      String label, String value, IconData icon, Color color) {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: AppTheme.glassDecorationSmall,
@@ -625,7 +691,8 @@ class _StatsPageState extends State<StatsPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('RECENT MATCHES', style: Theme.of(context).textTheme.titleLarge),
+            Text('RECENT MATCHES',
+                style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 16),
             ..._recentMatches.take(10).map((match) {
               final heroId = asInt(match['hero_id']);
@@ -635,14 +702,18 @@ class _StatsPageState extends State<StatsPage> {
               final kills = asInt(match['player_kills']);
               final deaths = asInt(match['player_deaths']);
               final assists = asInt(match['player_assists']);
-              final won = asInt(match['match_result']) == asInt(match['player_team']);
+              final won =
+                  asInt(match['match_result']) == asInt(match['player_team']);
               final durationS = asInt(match['match_duration_s']);
               final durationMin = durationS ~/ 60;
               final startTime = match['start_time'];
-              final DateTime? matchTime = (startTime != null && startTime is num && startTime > 0)
-                  ? DateTime.fromMillisecondsSinceEpoch(startTime.toInt() * 1000)
-                  : null;
-              final timeAgo = matchTime != null ? _formatTimeAgo(matchTime) : '';
+              final DateTime? matchTime =
+                  (startTime != null && startTime is num && startTime > 0)
+                      ? DateTime.fromMillisecondsSinceEpoch(
+                          startTime.toInt() * 1000)
+                      : null;
+              final timeAgo =
+                  matchTime != null ? _formatTimeAgo(matchTime) : '';
 
               return Container(
                 margin: const EdgeInsets.only(bottom: 8),
@@ -667,26 +738,34 @@ class _StatsPageState extends State<StatsPage> {
                                 errorBuilder: (_, __, ___) => Container(
                                   decoration: BoxDecoration(
                                     color: won
-                                        ? AppTheme.successColor.withValues(alpha: 0.2)
-                                        : AppTheme.errorColor.withValues(alpha: 0.2),
+                                        ? AppTheme.successColor
+                                            .withValues(alpha: 0.2)
+                                        : AppTheme.errorColor
+                                            .withValues(alpha: 0.2),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Icon(
                                     won ? Icons.check : Icons.close,
-                                    color: won ? AppTheme.successColor : AppTheme.errorColor,
+                                    color: won
+                                        ? AppTheme.successColor
+                                        : AppTheme.errorColor,
                                   ),
                                 ),
                               )
                             : Container(
                                 decoration: BoxDecoration(
                                   color: won
-                                      ? AppTheme.successColor.withValues(alpha: 0.2)
-                                      : AppTheme.errorColor.withValues(alpha: 0.2),
+                                      ? AppTheme.successColor
+                                          .withValues(alpha: 0.2)
+                                      : AppTheme.errorColor
+                                          .withValues(alpha: 0.2),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Icon(
                                   won ? Icons.check : Icons.close,
-                                  color: won ? AppTheme.successColor : AppTheme.errorColor,
+                                  color: won
+                                      ? AppTheme.successColor
+                                      : AppTheme.errorColor,
                                 ),
                               ),
                       ),
@@ -701,12 +780,15 @@ class _StatsPageState extends State<StatsPage> {
                               Icon(
                                 won ? Icons.check_circle : Icons.cancel,
                                 size: 14,
-                                color: won ? AppTheme.successColor : AppTheme.errorColor,
+                                color: won
+                                    ? AppTheme.successColor
+                                    : AppTheme.errorColor,
                               ),
                               const SizedBox(width: 4),
                               Expanded(
                                 child: Text(heroName,
-                                    style: Theme.of(context).textTheme.titleSmall,
+                                    style:
+                                        Theme.of(context).textTheme.titleSmall,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis),
                               ),
@@ -722,8 +804,10 @@ class _StatsPageState extends State<StatsPage> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text('$kills/$deaths/$assists', style: Theme.of(context).textTheme.titleSmall),
-                        Text('K/D/A', style: Theme.of(context).textTheme.bodySmall),
+                        Text('$kills/$deaths/$assists',
+                            style: Theme.of(context).textTheme.titleSmall),
+                        Text('K/D/A',
+                            style: Theme.of(context).textTheme.bodySmall),
                       ],
                     ),
                   ],

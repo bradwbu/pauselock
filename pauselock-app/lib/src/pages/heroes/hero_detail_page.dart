@@ -212,9 +212,8 @@ class _HeroDetailPageState extends State<HeroDetailPage> {
               decoration: BoxDecoration(
                 border: Border(
                   bottom: BorderSide(
-                    color: selected
-                        ? AppTheme.primaryColor
-                        : AppTheme.borderColor,
+                    color:
+                        selected ? AppTheme.primaryColor : AppTheme.borderColor,
                     width: 2,
                   ),
                 ),
@@ -223,8 +222,7 @@ class _HeroDetailPageState extends State<HeroDetailPage> {
                 labels[index],
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color:
-                      selected ? Colors.white : AppTheme.textSecondary,
+                  color: selected ? Colors.white : AppTheme.textSecondary,
                   fontSize: 13,
                 ),
               ),
@@ -402,8 +400,7 @@ class _HeroDetailPageState extends State<HeroDetailPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.cloud_off,
-                  color: AppTheme.errorColor, size: 48),
+              const Icon(Icons.cloud_off, color: AppTheme.errorColor, size: 48),
               const SizedBox(height: 12),
               Text(_error ?? 'Live hero data is unavailable.',
                   textAlign: TextAlign.center),

@@ -285,8 +285,11 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
             const SizedBox(height: 4),
             ClipRRect(
               borderRadius: BorderRadius.circular(4),
-              child: Image.network(heroIconUrl, width: 24, height: 24, fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const SizedBox()),
+              child: Image.network(heroIconUrl,
+                  width: 24,
+                  height: 24,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => const SizedBox()),
             ),
           ],
           Text(formatRank(mmr),
@@ -297,8 +300,8 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     );
   }
 
-  Widget _buildLeaderboardRow(
-      BuildContext context, int rank, String name, int mmr, String region, String avatarUrl, int heroId) {
+  Widget _buildLeaderboardRow(BuildContext context, int rank, String name,
+      int mmr, String region, String avatarUrl, int heroId) {
     final hero = _heroMap[heroId];
     final heroIconUrl = hero?['iconUrl'] ?? '';
     final heroName = hero?['name'] ?? '';
@@ -311,7 +314,8 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
           height: 36,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.3), width: 1),
+            border: Border.all(
+                color: AppTheme.primaryColor.withValues(alpha: 0.3), width: 1),
           ),
           child: ClipOval(
             child: avatarUrl.isNotEmpty
@@ -349,13 +353,17 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
               const SizedBox(width: 8),
               ClipRRect(
                 borderRadius: BorderRadius.circular(3),
-                child: Image.network(heroIconUrl, width: 16, height: 16, fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => const SizedBox()),
+                child: Image.network(heroIconUrl,
+                    width: 16,
+                    height: 16,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const SizedBox()),
               ),
               if (heroName.isNotEmpty) ...[
                 const SizedBox(width: 4),
-                Text(heroName, style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppTheme.textSecondary, fontSize: 11)),
+                Text(heroName,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppTheme.textSecondary, fontSize: 11)),
               ],
             ],
           ],

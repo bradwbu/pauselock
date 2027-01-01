@@ -7,16 +7,66 @@ class RanksPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ranks = [
-      {'name': 'Initiate', 'tier': 2, 'color': Colors.green, 'description': 'Just starting out'},
-      {'name': 'Seeker', 'tier': 3, 'color': Colors.blue, 'description': 'Learning the basics'},
-      {'name': 'Alchemist', 'tier': 4, 'color': Colors.purple, 'description': 'Mixing things up'},
-      {'name': 'Ritualist', 'tier': 5, 'color': Colors.teal, 'description': 'Finding their groove'},
-      {'name': 'Emissary', 'tier': 6, 'color': Colors.orange, 'description': 'Reliable performers'},
-      {'name': 'Archon', 'tier': 7, 'color': AppTheme.primaryColor, 'description': 'Strategic thinkers'},
-      {'name': 'Oracle', 'tier': 8, 'color': Colors.redAccent, 'description': 'See the future'},
-      {'name': 'Phantom', 'tier': 9, 'color': AppTheme.accentColor, 'description': 'Elusive and deadly'},
-      {'name': 'Ascendant', 'tier': 10, 'color': Colors.amber, 'description': 'Rising above'},
-      {'name': 'Eternus', 'tier': 11, 'color': Colors.red, 'description': 'The elite'},
+      {
+        'name': 'Initiate',
+        'tier': 2,
+        'color': Colors.green,
+        'description': 'Just starting out'
+      },
+      {
+        'name': 'Seeker',
+        'tier': 3,
+        'color': Colors.blue,
+        'description': 'Learning the basics'
+      },
+      {
+        'name': 'Alchemist',
+        'tier': 4,
+        'color': Colors.purple,
+        'description': 'Mixing things up'
+      },
+      {
+        'name': 'Ritualist',
+        'tier': 5,
+        'color': Colors.teal,
+        'description': 'Finding their groove'
+      },
+      {
+        'name': 'Emissary',
+        'tier': 6,
+        'color': Colors.orange,
+        'description': 'Reliable performers'
+      },
+      {
+        'name': 'Archon',
+        'tier': 7,
+        'color': AppTheme.primaryColor,
+        'description': 'Strategic thinkers'
+      },
+      {
+        'name': 'Oracle',
+        'tier': 8,
+        'color': Colors.redAccent,
+        'description': 'See the future'
+      },
+      {
+        'name': 'Phantom',
+        'tier': 9,
+        'color': AppTheme.accentColor,
+        'description': 'Elusive and deadly'
+      },
+      {
+        'name': 'Ascendant',
+        'tier': 10,
+        'color': Colors.amber,
+        'description': 'Rising above'
+      },
+      {
+        'name': 'Eternus',
+        'tier': 11,
+        'color': Colors.red,
+        'description': 'The elite'
+      },
     ];
 
     return Scaffold(
@@ -28,7 +78,9 @@ class RanksPage extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: Colors.white.withValues(alpha: 0.05))),
+              border: Border(
+                  bottom:
+                      BorderSide(color: Colors.white.withValues(alpha: 0.05))),
             ),
             child: const Row(
               children: [
@@ -53,7 +105,8 @@ class RanksPage extends StatelessWidget {
                   margin: const EdgeInsets.only(bottom: 16),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    side: BorderSide(color: (rank['color'] as Color).withValues(alpha: 0.2)),
+                    side: BorderSide(
+                        color: (rank['color'] as Color).withValues(alpha: 0.2)),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(20),
@@ -64,10 +117,12 @@ class RanksPage extends StatelessWidget {
                           height: 60,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            border: Border.all(color: rank['color'] as Color, width: 3),
+                            border: Border.all(
+                                color: rank['color'] as Color, width: 3),
                             boxShadow: [
                               BoxShadow(
-                                color: (rank['color'] as Color).withValues(alpha: 0.3),
+                                color: (rank['color'] as Color)
+                                    .withValues(alpha: 0.3),
                                 blurRadius: 12,
                                 spreadRadius: 2,
                               ),
@@ -91,24 +146,32 @@ class RanksPage extends StatelessWidget {
                             children: [
                               Text(
                                 rank['name'] as String,
-                                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                  color: rank['color'] as Color,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 1.2,
-                                ),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineSmall
+                                    ?.copyWith(
+                                      color: rank['color'] as Color,
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 1.2,
+                                    ),
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 rank['description'] as String,
-                                style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.white70),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.copyWith(color: Colors.white70),
                               ),
                             ],
                           ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 8),
                           decoration: BoxDecoration(
-                            color: (rank['color'] as Color).withValues(alpha: 0.1),
+                            color:
+                                (rank['color'] as Color).withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(

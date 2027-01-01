@@ -26,9 +26,8 @@ class _AnnouncementBannerState extends State<AnnouncementBanner> {
       final dismissed = LocalStorageService.getDismissedAnnouncements();
       if (mounted) {
         setState(() {
-          _announcements = announcements
-              .where((a) => !dismissed.contains(a['id']))
-              .toList();
+          _announcements =
+              announcements.where((a) => !dismissed.contains(a['id'])).toList();
           _loading = false;
         });
       }

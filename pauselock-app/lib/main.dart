@@ -13,7 +13,7 @@ import 'package:pauselock_app/src/pages/lore/hero_lore_page.dart';
 import 'package:pauselock_app/src/pages/profile/profile_page.dart';
 import 'package:pauselock_app/src/pages/stats/leaderboard_page.dart';
 import 'package:pauselock_app/src/pages/stats/ranks_page.dart';
-import 'package:pauselock_app/src/pages/builds/pro_builds_page.dart';
+import 'package:pauselock_app/src/pages/builds/curated_build_detail_page.dart';
 import 'package:pauselock_app/src/pages/players/player_search_page.dart';
 import 'package:pauselock_app/src/pages/auth/auth_page.dart';
 import 'package:pauselock_app/src/pages/account/account_settings_page.dart';
@@ -30,7 +30,7 @@ void main() async {
 
   await LocalStorageService.initialize();
   AuthService.initialize();
-  
+
   String apiUrl = 'http://localhost:8080/';
   if (kIsWeb) {
     final baseUri = Uri.base;
@@ -48,7 +48,8 @@ final _router = GoRouter(
   routes: [
     GoRoute(path: '/auth', builder: (context, state) => const AuthPage()),
     GoRoute(
-        path: '/admin', builder: (context, state) => const AdminDashboardPage()),
+        path: '/admin',
+        builder: (context, state) => const AdminDashboardPage()),
     ShellRoute(
       builder: (context, state, child) => MainLayout(child: child),
       routes: [
@@ -60,8 +61,8 @@ final _router = GoRouter(
             accountId: int.tryParse(state.pathParameters['accountId'] ?? ''),
           ),
         ),
-        GoRoute(path: '/builds', builder: (context, state) => const BuildsPage()),
-        GoRoute(path: '/probuilds', builder: (context, state) => const ProBuildsPage()),
+        GoRoute(
+            path: '/builds', builder: (context, state) => const BuildsPage()),
         GoRoute(path: '/ranks', builder: (context, state) => const RanksPage()),
         GoRoute(
           path: '/build/:buildId',
@@ -71,11 +72,12 @@ final _router = GoRouter(
         ),
         GoRoute(
           path: '/builds/:heroId',
-          builder: (context, state) => BuildsPage(
-            heroId: int.tryParse(state.pathParameters['heroId'] ?? ''),
+          builder: (context, state) => CuratedBuildDetailPage(
+            heroId: int.tryParse(state.pathParameters['heroId'] ?? '') ?? 0,
           ),
         ),
-        GoRoute(path: '/heroes', builder: (context, state) => const HeroesPage()),
+        GoRoute(
+            path: '/heroes', builder: (context, state) => const HeroesPage()),
         GoRoute(
           path: '/heroes/:heroId',
           builder: (context, state) => HeroDetailPage(
@@ -89,7 +91,8 @@ final _router = GoRouter(
             heroId: int.tryParse(state.pathParameters['heroId'] ?? '') ?? 0,
           ),
         ),
-        GoRoute(path: '/profile', builder: (context, state) => const ProfilePage()),
+        GoRoute(
+            path: '/profile', builder: (context, state) => const ProfilePage()),
         GoRoute(
             path: '/account',
             builder: (context, state) => const AccountSettingsPage()),
